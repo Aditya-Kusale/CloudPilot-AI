@@ -60,6 +60,18 @@ The Python tests use isolated SQLite databases. Run the optional browser log par
 node --test tests/logs.test.mjs
 ```
 
+### Optional browser checks
+
+The browser suite starts its own API and Streamlit processes on loopback ports with a temporary SQLite database. It checks session controls, timeouts, exports, log filtering, file errors and narrow layouts.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser.py
+```
+
+Set `CHROMIUM_PATH` to use an installed Chromium instead of downloading one.
+
 ## Security and scope
 
 Keep this prototype on a trusted local machine. All clients of one API share a single SQLite database and can change the same sessions and settings. There is no user authentication or tenant isolation. Use sanitized logs and never commit credentials, private keys, databases or `.env` files.
