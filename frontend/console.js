@@ -280,16 +280,20 @@ function setupAccounts(root) {
       const actions = document.createElement('div');
       actions.className = 'actions';
       const state = panel.querySelector('p');
-      for (const action of ['login', 'check']) {
+      const report = document.createElement('div');
+      report.className = 'resource-report';
+      report.setAttribute('aria-live', 'polite');
+      for (const action of ['login', 'check', 'health']) {
         const button = document.createElement('button');
         button.className = action === 'login' ? 'primary' : 'outline';
-        button.textContent = action === 'login' ? 'Sign in' : 'Check identity';
+        button.textContent = {login: 'Sign in', check: 'Check identity', health: 'Read resource status'}[action];
         button.setAttribute('aria-label', button.textContent + ' · ' + label);
         button.onclick = async () => {
           const buttons = root.querySelectorAll('.account button');
           buttons.forEach(item => item.disabled = true);
+          report.replaceChildren();
           state.classList.remove('verified');
-          state.textContent = action === 'login' ? 'Complete sign-in in your browser…' : 'Checking identity…';
+          state.textContent = action === 'login' ? 'Complete sign-in in your browser…' : action === 'health' ? 'Checking resources…' : 'Checking identity…';
           try {
             const response = await fetch('/' + action + '/' + id, {
               method: 'POST', headers: {'X-CloudPilot': localKey}, redirect: 'error',
@@ -301,6 +305,14 @@ function setupAccounts(root) {
             }
             state.textContent = result.identity + ' · Verified ' + new Date(result.checked).toLocaleString();
             state.classList.add('verified');
+            for (const [title, counts] of Object.entries(result.health || {})) {
+              const heading = document.createElement('strong');
+              heading.textContent = title;
+              const summary = document.createElement('p');
+              summary.textContent = counts === null ? 'Unavailable. Check permissions and configured region or project.'
+                : Object.entries(counts).map(([name, count]) => name + ' · ' + count).join(' / ') || 'No resources found';
+              report.append(heading, summary);
+            }
           } catch {
             state.textContent = 'Local server unavailable. Restart python connect.py.';
           } finally {
@@ -309,7 +321,7 @@ function setupAccounts(root) {
         };
         actions.append(button);
       }
-      link.before(actions);
+      link.before(actions, report);
     }
     root.querySelector('#connections').append(panel);
   }

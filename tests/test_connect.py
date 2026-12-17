@@ -71,3 +71,33 @@ def test_cli_commands(provider):
         assert connect.LOGIN[provider] not in [
             call.args[0] for call in run.call_args_list
         ]
+
+
+@pytest.mark.parametrize("provider", connect.HEALTH)
+def test_health(provider):
+    values = ["running", "running", "stopped"]
+    if provider == "gcp":
+        values = [{"status": value, "name": "private"} for value in values]
+    with patch("connect.subprocess.run") as run:
+        run.return_value.stdout = json.dumps(values)
+        groups = connect.health(provider, {})
+        assert all(counts == {"running": 2, "stopped": 1} for counts in groups.values())
+        run.return_value.stdout = "[]"
+        assert all(counts == {} for counts in connect.health(provider, {}).values())
+        run.side_effect = subprocess.TimeoutExpired("cli", 40)
+        assert all(counts is None for counts in connect.health(provider, {}).values())
+
+
+def test_resources_need_valid_identity(local):
+    server, client = local
+    headers = {"Origin": "http://" + server.host, "X-CloudPilot": server.key}
+    with patch("connect.verify") as verify, patch("connect.health") as health:
+        verify.side_effect = ValueError
+        assert client.post("/health/aws", headers=headers).status_code == 401
+        health.assert_not_called()
+        verify.side_effect = None
+        verify.return_value = {"identity": "example"}
+        health.return_value = {"EC2 instances": {"running": 2}}
+        response = client.post("/health/aws", headers=headers)
+        assert response.json()["health"] == health.return_value
+        health.assert_called_once_with("aws", server.env)

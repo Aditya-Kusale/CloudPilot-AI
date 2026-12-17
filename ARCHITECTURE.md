@@ -4,7 +4,7 @@
 
 The public static dashboard and the Streamlit component link directly to provider consoles. Neither can inspect a console session. The separate `python connect.py` launcher renders the same UI on a random loopback port with an unguessable path. Its private key exists only in memory and is absent from the public build. Identity requests require the expected Host, Origin and a per-launch request header. Browser input selects only a fixed provider and operation. No arbitrary commands or credentials are accepted.
 
-The launcher serializes CLI operations. Azure and Google use temporary configuration directories. AWS uses the local cloudpilot SSO profile. Token output and CLI diagnostics are discarded. Only an account identifier and check time or a generic error reach the UI. This is single-user desktop functionality. No provider identity is stored in the session database.
+The launcher serializes CLI operations. Azure and Google use temporary configuration directories. AWS uses the local cloudpilot SSO profile. Token output and CLI diagnostics are discarded. Only an account identifier, check time, optional aggregated resource states or a generic error reach the UI. This is single-user desktop functionality. No provider identity is stored in the session database.
 
 ## Local simulator runtime
 

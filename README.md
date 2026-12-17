@@ -8,7 +8,9 @@ Open AWS, Microsoft Azure or Google Cloud from **Accounts**. Each provider handl
 
 ## Cloud sign-in
 
-Use a trusted computer with Python 3.11 or newer and a desktop browser. Install only the CLI for the provider you want to use. Choose a low-privilege test identity. CloudPilot checks identity only, but the CLI login may grant wider permissions.
+**Read resource status** checks your identity again and groups resources by state. It uses the AWS profile region (EC2 and CloudWatch metric alarms), current Azure subscription (VMs), or Google Cloud project (Compute Engine). Set the environment variable `CLOUDPILOT_GCP_PROJECT` to your project ID before launching for Google Cloud. This optional action requires read permissions and can make metered API calls. Missing permissions and timeouts show as unavailable. No resources are modified.
+
+Use a trusted computer with Python 3.11 or newer and a desktop browser. Install only the CLI for the provider you want to use. Choose a low-privilege test identity. CloudPilot reads identity and optional resource counts, but the CLI login may grant wider permissions.
 
 | Provider | Setup | What the private dashboard checks |
 | --- | --- | --- |

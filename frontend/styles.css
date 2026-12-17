@@ -293,3 +293,6 @@ dialog select { width: 100%; }
   nav i { display: none; }
   .account-guide { padding: 16px; }
 }
+.account .actions { flex-wrap: wrap; }
+.account .actions button:last-child { flex-basis: 100%; }
+.resource-report strong { display: block; margin-top: 14px; }

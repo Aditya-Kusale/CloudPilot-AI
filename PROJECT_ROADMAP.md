@@ -4,7 +4,7 @@
 
 ## Current implementation
 
-The local application covers the Phase 1 foundation, simulated independent provider sessions in Phase 2, and browser-based parsing, filtering and grouping from Phase 4. The local account launcher supports provider CLI sign-in and identity checks. Hosted account linking, tenant isolation, resource access and AI analysis remain planned.
+The local application covers the Phase 1 foundation, simulated independent provider sessions in Phase 2, and browser-based parsing, filtering and grouping from Phase 4. The local account launcher supports provider CLI sign-in and identity checks. The launcher also reads resource state counts on demand. Hosted account linking, tenant isolation and AI analysis remain planned.
 
 ## Product principles
 - One centralized workspace for AWS, Microsoft Azure, and Google Cloud.
@@ -85,12 +85,12 @@ The local application covers the Phase 1 foundation, simulated independent provi
 | 10 | Deployment, documentation, demos, portfolio release |
 
 ## Phase 1 acceptance criteria
-- [ ] Modular repository structure and documentation.
-- [ ] Environment-based configuration; no committed secrets.
-- [ ] FastAPI starts and health endpoint responds.
-- [ ] Streamlit frontend starts.
-- [ ] Tests run without cloud credentials.
-- [ ] Architecture and roadmap documented.
+- [x] Modular repository structure and documentation.
+- [x] Environment-based configuration; no committed secrets.
+- [x] FastAPI starts and health endpoint responds.
+- [x] Streamlit frontend starts.
+- [x] Tests run without cloud credentials.
+- [x] Architecture and roadmap documented.
 
 ## Critical implementation notes
 - Initial demos use synthetic/sample data. Do not claim a live cloud connection until provider auth and API retrieval are implemented and tested.

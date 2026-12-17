@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import threading
 import webbrowser
+from collections import Counter
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from tempfile import TemporaryDirectory
@@ -73,6 +74,88 @@ def verify(provider, login, env):
     return {"identity": result, "checked": datetime.now(UTC).isoformat()}
 
 
+# Query state strings only. Never return names, labels or resource IDs.
+HEALTH = {
+    "aws": {
+        "EC2 instances": [
+            "aws",
+            "ec2",
+            "describe-instances",
+            "--query",
+            "Reservations[].Instances[].State.Name",
+            "--profile",
+            "cloudpilot",
+            "--output",
+            "json",
+            "--no-cli-pager",
+        ],
+        "CloudWatch metric alarms": [
+            "aws",
+            "cloudwatch",
+            "describe-alarms",
+            "--query",
+            "MetricAlarms[].StateValue",
+            "--profile",
+            "cloudpilot",
+            "--output",
+            "json",
+            "--no-cli-pager",
+        ],
+    },
+    "azure": {
+        "Virtual machines": [
+            "az",
+            "vm",
+            "list",
+            "--show-details",
+            "--query",
+            "[].powerState",
+            "--output",
+            "json",
+        ]
+    },
+    "gcp": {
+        "Compute instances": [
+            "gcloud",
+            "compute",
+            "instances",
+            "list",
+            "--quiet",
+            "--format=json(status)",
+        ]
+    },
+}
+
+
+def health(provider, env):
+    groups = {}
+    for name, command in HEALTH[provider].items():
+        try:
+            output = subprocess.run(
+                command,
+                env=env,
+                timeout=40,
+                check=True,
+                text=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            values = json.loads(output.stdout)
+            if not isinstance(values, list):
+                raise TypeError
+            if provider == "gcp":
+                values = [row["status"] for row in values]
+            if not all(
+                isinstance(value, str) and 0 < len(value) <= 64 for value in values
+            ):
+                raise ValueError
+            groups[name] = dict(Counter(values))
+        except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError):
+            groups[name] = None
+    return groups
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -109,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
         parts = self.path.split("/")
         if (
             len(parts) != 3
-            or parts[1] not in ("login", "check")
+            or parts[1] not in ("login", "check", "health")
             or parts[2] not in LOGIN
         ):
             return self.respond(404, {})
@@ -118,6 +201,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(409, {"error": "Finish the current sign-in first."})
         try:
             result = verify(provider, action == "login", self.server.env)
+            if action == "health":
+                result["health"] = health(provider, self.server.env)
         except FileNotFoundError:
             return self.respond(
                 503, {"error": "Install the provider CLI and restart CloudPilot."}
@@ -152,6 +237,8 @@ def make_server(directory):
         CLOUDSDK_CONFIG=os.path.join(directory, "gcloud"),
         AWS_EC2_METADATA_DISABLED="true",
     )
+    if os.environ.get("CLOUDPILOT_GCP_PROJECT"):
+        server.env["CLOUDSDK_CORE_PROJECT"] = os.environ["CLOUDPILOT_GCP_PROJECT"]
     return server
 
 
