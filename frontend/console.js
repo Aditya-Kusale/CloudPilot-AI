@@ -1,0 +1,242 @@
+const paths = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  terminal: 'M3 4H21V20H3ZM7 9l3 3-3 3m6 0h4',
+  clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Zm0 4v6l4 2',
+  pulse: 'M2 12h5l3-9 4 18 3-9h5',
+  bell: 'M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3Zm5 10q2 3 4 0',
+  flask: 'M8 3h8m-6 0v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3m-7 12h10',
+  settings: 'M10 2h4l.7 2.8 2.3 1.3 2.7-.8 2 3.4-2.1 2v2.6l2.1 2-2 3.4-2.7-.8-2.3 1.3L14 22h-4l-.7-2.8L7 17.9l-2.7.8-2-3.4 2.1-2v-2.6l-2.1-2 2-3.4 2.7.8 2.3-1.3Zm2 6a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
+  stop: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM9 9h6v6H9z',
+  play: 'M6 3.5 20 12 6 20.5Z',
+  refresh: 'M20 11a8.5 8.5 0 1 0-2 7m2-14v7h-7',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  upload: 'M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5',
+  history: 'M3 11a9 9 0 1 1 2 7m-2-7h5m-5 0V6m9 1v5l4 2',
+};
+const icon = key => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+  fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+  stroke-width="1.8"><path d="${paths[key]}"/></svg>`;
+
+const names = {aws: 'Amazon Web Services', azure: 'Microsoft Azure', gcp: 'Google Cloud'};
+const brands = {
+  aws: '<text x="1" y="29" font-family="Arial,sans-serif" font-size="29" letter-spacing="-1.5" fill="#172233">aws</text><path d="M3 33Q22 47 43 32Q23 40 3 33ZM36 31Q43 28 46 30Q46 35 42 38L43 32Z" fill="#f90"/>',
+  azure: '<path fill="#0088d5" d="M17 5h15L18 44H3z"/><path fill="#0566af" d="m13 27 20 17h13l-6-17Z"/><path fill="#39b5ef" d="M17 5h15l14 39H31Z"/>',
+  gcp: '<path fill="#ea4335" d="M9 23a16 16 0 0 1 28-10l-6 6a8 8 0 0 0-14 4Z"/><path fill="#4285f4" d="M37 13q2 3 3 7a12 12 0 0 1-5 23H24v-8h11a4.5 4.5 0 0 0 0-9h-3v-2q0-3-2-6Z"/><path d="M6 39a12 12 0 0 0 8 4h10v-8H14q-2 0-3-1Z" fill="#34a853"/><path d="M6 40a12.5 12.5 0 1 1 17-18l-5 6a5 5 0 0 0-7 7Z" fill="#fbbc04"/>',
+};
+const logo = id => `<svg class="logo" aria-hidden="true" width="46" height="46" viewBox="0 0 48 48">${brands[id]}</svg>`;
+const utc = iso => new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
+const reason = {manual: 'Manual', idle_timeout: 'Idle timeout', end_all: 'End all'};
+const historyFields = ['Provider', 'Status', 'Started (UTC)', 'Last activity (UTC)', 'Ended (UTC)', 'Reason'];
+function historyValues(row) {
+  return [names[row.provider], row.status === 'active' ? 'Active' : 'Ended',
+    utc(row.started_at), utc(row.last_activity_at), row.ended_at ? utc(row.ended_at) : '—',
+    reason[row.end_reason] || '—'];
+}
+
+function setupConsole(root, sample) {
+  const $ = selector => root.querySelector(selector);
+  const $$ = selector => root.querySelectorAll(selector);
+  for (const node of $$('[data-icon]')) node.innerHTML = icon(node.dataset.icon);
+  for (const tab of $$('[data-tab]')) {
+    tab.onclick = () => {
+      for (const button of $$('[data-tab]')) {
+        const current = button === tab;
+        $('#' + button.dataset.tab).hidden = !current;
+        if (current) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      }
+    };
+  }
+
+  setupLogs(root, sample);
+  let snapshot, trigger, receivedAt, toastTimer, historyKey;
+  function notice({message, error}) {
+    const box = $('#notice');
+    box.classList.toggle('error', !!error);
+    box.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { box.textContent = ''; }, 4200);
+  }
+
+  function act(verb, args = {}) {
+    for (const btn of $$('#providers button, #end-all, #settings')) btn.disabled = true;
+    trigger('action', {verb, ...args});
+  }
+
+  function openDialog(settings) {
+    const dialog = $('dialog');
+    $('#dialog-title').textContent = settings ? 'Session settings' : 'End all sessions?';
+    $('#timeout-settings').hidden = !settings;
+    $('#dialog-text').textContent = settings
+      ? 'Timeout starts at each session’s last activity. Shortening it can end active sessions immediately.'
+      : 'All active local sessions will end. Their history will be kept.';
+    if (settings) {
+      $('#minutes').replaceChildren(...snapshot.allowed_timeouts.map(n => new Option(n + ' minutes', n)));
+      $('#minutes').value = snapshot.idle_timeout_minutes;
+    }
+    $('#confirm').className = settings ? 'primary' : 'danger';
+    $('#confirm').textContent = settings ? 'Save timeout' : 'End all';
+    dialog.returnValue = '';
+    dialog.onclose = () => {
+      if (dialog.returnValue !== 'confirm') return;
+      if (settings) act('settings', {minutes: Number($('#minutes').value)});
+      else act('end-all');
+    };
+    dialog.showModal();
+  }
+  $('#settings').onclick = () => openDialog(true);
+  $('#end-all').onclick = () => openDialog(false);
+  $('#retry').onclick = () => {
+    $('#retry').disabled = true;
+    trigger('refresh', true);
+  };
+
+  function filteredHistory() {
+    return snapshot.history.filter(row => !$('#filter').value || row.provider === $('#filter').value);
+  }
+
+  function renderHistory() {
+    const rows = filteredHistory();
+    const key = JSON.stringify(rows.map(historyValues));
+    if (historyKey === key) return;
+    historyKey = key;
+    $('#export').disabled = !rows.length;
+    const history = $('#history');
+    if (!rows.length) {
+      history.innerHTML = `<div class="empty"><span>${icon('history')}</span>
+        <strong>No sessions yet</strong>Start a session to see activity here.</div>`;
+      return;
+    }
+    const table = document.createElement('table');
+    table.setAttribute('aria-label', 'Session history');
+    const head = table.createTHead().insertRow();
+    for (const label of historyFields) {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      head.append(cell);
+    }
+    const body = table.createTBody();
+    for (const entry of rows) {
+      const row = body.insertRow();
+      historyValues(entry).forEach((value, i) => {
+        const cell = row.insertCell();
+        cell.dataset.label = historyFields[i];
+        if (i === 0) cell.innerHTML = logo(entry.provider);
+        const text = document.createElement('span');
+        if (i === 1) text.className = 'badge ' + value.toLowerCase();
+        text.textContent = value;
+        cell.append(text);
+      });
+    }
+    history.replaceChildren(table);
+  }
+  $('#filter').onchange = renderHistory;
+  $('#export').onclick = () => {
+    const csv = [historyFields, ...filteredHistory().map(historyValues)]
+      .map(row => row.join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.download = 'cloudpilot-sessions.csv';
+    link.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  };
+
+  for (const id of Object.keys(names)) {
+    const panel = document.createElement('article');
+    panel.className = 'surface provider';
+    panel.id = id;
+    panel.innerHTML = `<div class="row">${logo(id)}<span class="badge state"></span></div>
+      <h3>${names[id]}</h3><div class="timer"></div><div class="actions"></div>`;
+    $('#providers').append(panel);
+  }
+  function renderProvider({provider: id, session}) {
+    const actions = $('#' + id + ' .actions');
+    const mode = session ? 'active' : 'inactive';
+    if (actions.dataset.mode !== mode) {
+      actions.dataset.mode = mode;
+      actions.replaceChildren();
+      const buttons = session
+        ? [['activity', 'refresh', 'Extend'], ['end', 'stop', 'End']]
+        : [['start', 'play', 'Start session']];
+      for (const [verb, glyph, label] of buttons) {
+        const btn = document.createElement('button');
+        btn.className = verb === 'start' ? 'primary' : verb === 'activity' ? 'tint' : 'outline end';
+        btn.innerHTML = icon(glyph) + label;
+        btn.setAttribute('aria-label', label + ' · ' + names[id]);
+        btn.onclick = () => act(verb, {provider: id});
+        actions.append(btn);
+      }
+    }
+    for (const button of actions.children) button.disabled = false;
+    const badge = $('#' + id + ' .state');
+    badge.className = 'badge state ' + mode;
+    badge.textContent = session ? 'Active' : 'Inactive';
+    const timer = $('#' + id + ' .timer');
+    timer.hidden = !session;
+    if (session) {
+      timer.title = 'Expires ' + utc(session.expires_at) + ' UTC';
+      timer.replaceChildren(document.createTextNode(''), document.createElement('span'));
+      timer.lastChild.textContent = 'Expires ' + utc(session.expires_at).slice(11, 16) + ' UTC';
+    }
+  }
+
+  let checking = false;
+  function tick() {
+    if (!snapshot) return;
+    for (const {provider, session} of snapshot.providers) {
+      if (!session) continue;
+      const elapsed = Math.floor((Date.now() - receivedAt) / 1000);
+      const left = Math.max(0, session.seconds_until_expiry - elapsed);
+      const warning = left <= snapshot.warning_minutes * 60;
+      const timer = $('#' + provider + ' .timer');
+      timer.classList.toggle('warn', warning);
+      const digits = n => String(n).padStart(2, '0');
+      timer.firstChild.textContent = digits(Math.floor(left / 60)) + ':' + digits(left % 60) + (warning ? ' · Expiring soon' : ' left');
+      if (left === 0 && !checking) {
+        checking = true;
+        trigger('refresh', true);
+      }
+    }
+  }
+
+  return {
+    tick,
+    update(data, setTriggerValue) {
+      trigger = setTriggerValue;
+      receivedAt = Date.now();
+      const previous = snapshot;
+      snapshot = data.snapshot;
+      checking = false;
+      if (data.notice) notice(data.notice);
+      $('#settings').disabled = !snapshot;
+      $('#retry').disabled = false;
+      $('#online').hidden = !snapshot;
+      $('#offline').hidden = !!snapshot;
+      if (previous === undefined || !!previous !== !!snapshot) {
+        $('#status').className = snapshot ? 'up' : 'down';
+        $('#status').textContent = snapshot ? 'API online' : 'API offline';
+      }
+      $('#count').textContent = snapshot ? snapshot.active_sessions + ' / 3' : '—';
+      $('#timeout').textContent = snapshot ? snapshot.idle_timeout_minutes + ' min' : '—';
+      $('#warning').textContent = snapshot ? snapshot.warning_minutes + ' min' : '—';
+      if (!snapshot) return;
+      $('#end-all').disabled = !snapshot.active_sessions;
+      for (const item of snapshot.providers) renderProvider(item);
+      const expired = snapshot.history.filter(row => row.end_reason === 'idle_timeout' &&
+        previous?.providers.some(entry => entry.session?.id === row.id));
+      if (expired.length) {
+        notice({message: 'Idle timeout · ' + expired.map(row => names[row.provider]).join(', ')});
+      }
+      renderHistory();
+      tick();
+    },
+  };
+}
+
+export default function({parentElement, data, setTriggerValue}) {
+  const root = parentElement.querySelector('#console');
+  root.dashboard ??= setupConsole(root, data.sample);
+  root.dashboard.update(data, setTriggerValue);
+  const timer = setInterval(root.dashboard.tick, 1000);
+  return () => clearInterval(timer);
+}

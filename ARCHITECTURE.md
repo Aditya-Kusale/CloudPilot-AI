@@ -1,6 +1,16 @@
 # CloudPilot AI — Architecture
 
-## High-level flow
+## Local runtime
+
+The Streamlit application hosts a v2 component with bundled HTML, CSS and JavaScript. Its Python callbacks validate explicit session actions and issue HTTP requests to the configured FastAPI server. The browser updates countdowns locally between 15-second snapshots. A countdown reaching zero requests a fresh snapshot. Polling leaves last activity unchanged.
+
+FastAPI stores simulated sessions and the configured timeout in SQLite. Each operation first expires overdue sessions in the same transaction. A concurrent start reuses an existing active session for that provider. The 25-entry history limit is separate from the active session query. No background worker is needed to calculate expiry.
+
+The component reads log files with the browser File API. Parsing, summary counts, grouping and search run on the client. Only the bundled sample travels from Streamlit to the browser. The dashboard uses no remote assets.
+
+The local service has one shared workspace, no authentication, no provider connections and no AI calls. The rest of this document describes intended production boundaries.
+
+## Planned high-level flow
 ```text
 Streamlit UI
     │ HTTPS
@@ -39,6 +49,3 @@ Every customer-owned record is tenant-scoped. Validate tenant membership server-
 
 ### AI data handling
 Redact secrets and sensitive identifiers; send minimum relevant context; keep AI keys server-side; separate evidence, uncertainty, and recommendations. AI is advisory initially.
-
-## Phase 1 runtime
-Streamlit UI, FastAPI API, Pydantic Settings, SQLAlchemy, SQLite local default, PostgreSQL planned, and Pytest. No real cloud credentials or AI key are required for the Phase 1 scaffold.

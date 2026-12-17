@@ -2,6 +2,10 @@
 
 **AI-Powered Multi-Cloud & DevOps Intelligence Platform**
 
+## Current implementation
+
+The local application covers the Phase 1 foundation, simulated independent provider sessions in Phase 2, and browser-based parsing, filtering and grouping from Phase 4. Real provider authentication, multi-tenant authorization and AI analysis remain planned.
+
 ## Product principles
 - One centralized workspace for AWS, Microsoft Azure, and Google Cloud.
 - Independent provider sessions; users can start/end any combination.

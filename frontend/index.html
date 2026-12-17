@@ -1,0 +1,147 @@
+<div id="console">
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <path fill="#1957eb" d="M2 15.6 38 3 25.1 37 17 22z"/>
+          <path fill="#7ec5ff" d="M17 22 38 3 13 19.3Z"/>
+          <path fill="#1336ac" d="M17 22 14 31 21 29Z"/>
+        </svg>
+        CloudPilot<span>AI</span>
+      </div>
+      <nav aria-label="Workspace">
+        <button data-tab="sessions" aria-current="page"><i data-icon="grid"></i>Sessions</button>
+        <button data-tab="logs"><i data-icon="terminal"></i>Log explorer</button>
+      </nav>
+      <div class="right">
+        <span id="status" role="status"></span>
+        <button id="settings" class="icon" aria-label="Session settings" title="Session settings"><i data-icon="settings"></i></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap content">
+    <section id="sessions">
+      <div class="sky">
+        <svg class="plane" viewBox="0 0 630 210" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="cloud" x2="0.1" y2="1">
+              <stop stop-color="#ffffff"/><stop offset="1" stop-color="#deedff"/>
+            </linearGradient>
+            <linearGradient id="wing" x1="0" y1="0" x2=".8" y2=".4">
+              <stop stop-color="#8fcbff"/><stop offset=".56" stop-color="#448df9"/><stop offset="1" stop-color="#2871fa"/>
+            </linearGradient>
+            <linearGradient id="wing-b" x1="0" y1="1" x2=".85" y2=".25">
+              <stop stop-color="#103ac4"/><stop offset="1" stop-color="#368aff"/>
+            </linearGradient>
+          </defs>
+          <g opacity=".5" stroke="#fff">
+            <circle cx="400" cy="115" r="156"/><circle cx="400" cy="115" r="181"/><circle cx="400" cy="115" r="206"/>
+          </g>
+          <g fill="#fff" opacity=".6">
+            <path d="M92 82a13 13 0 0 1 13-11q8-25 33-20a24 24 0 0 1 19 15q21-5 28 16Z"/>
+            <path d="M514 56a10 10 0 0 1 12-9q6-16 20-15a20 20 0 0 1 17 11q18-3 22 13Z"/>
+          </g>
+          <path fill="url(#cloud)" opacity=".68" d="M305 224q22-65 79-54 27-53 90-36 18-42 67-41 22 1 46 17 8-46 69-47v161Z"/>
+          <path d="M-14 208C123 179 233 151 217 101c-11-32-73-10-43 24 25 29 91 33 177-11" stroke="#387efa" stroke-width="2.4" stroke-dasharray="6 8" stroke-linecap="round"/>
+          <path fill="url(#cloud)" d="M27 230q24-59 95-38 9-27 39-25 22 0 35 21 36-13 61 12 44-15 62 30Z"/>
+          <path fill="url(#wing)" d="m292 83 201-58-129 87Z"/>
+          <path fill="#1639aa" d="m364 112 129-87-114 130Z"/>
+          <path fill="#0e328f" d="m379 155 8-51 46 11Z"/>
+          <path fill="url(#wing-b)" d="m376 105 117-80-48 142Z"/>
+          <path fill="#c0e7ff" d="M493 25 364 112l-13-5Z"/>
+          <path fill="#84bfff" d="M493 25 376 105l8 7Z"/>
+          <g fill="url(#cloud)">
+            <path d="M358 223q14-33 58-19 21-40 74-24 5-28 35-32 25-3 41 14 9-27 47-29 36-1 44 15v75Z"/>
+          </g>
+          <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+            <path d="M267 37v12m-6-6h12m240 65v12m-6-6h12m-209 37v9m-5-4h10M587 76v6m-3-3h6"/>
+          </g>
+        </svg>
+        <div class="hero-copy">
+          <div class="row">
+            <h1>Session center</h1>
+            <span class="tag"><i data-icon="flask"></i>Simulation</span>
+          </div>
+          <p>Manage local sessions without connecting cloud accounts.</p>
+          <div class="summary">
+            <div><i data-icon="pulse"></i>Active <b id="count">—</b></div>
+            <div><i data-icon="clock"></i>Idle timeout <b id="timeout">—</b></div>
+            <div><i data-icon="bell"></i>Warning <b id="warning">—</b></div>
+          </div>
+        </div>
+      </div>
+      <div id="offline" role="alert" hidden>
+        <div><strong>Session API unavailable</strong>
+          <p>Start the FastAPI server and check FRONTEND_API_URL. You can still explore logs.</p>
+        </div>
+        <button id="retry" class="outline"><i data-icon="refresh"></i>Retry</button>
+      </div>
+      <div id="online" hidden>
+        <div class="section-heading row">
+          <h2>Cloud providers</h2>
+          <button id="end-all" class="outline"><i data-icon="stop"></i>End all sessions</button>
+        </div>
+        <div id="providers"></div>
+        <div class="section-heading row">
+          <h2>Session history</h2>
+          <div class="tools">
+            <select id="filter" aria-label="Filter sessions by provider">
+              <option value="">All providers</option>
+              <option value="aws">AWS</option>
+              <option value="azure">Azure</option>
+              <option value="gcp">Google Cloud</option>
+            </select>
+            <button id="export" class="outline" aria-label="Export filtered sessions as CSV" title="Export filtered sessions as CSV"><i data-icon="download"></i>CSV</button>
+          </div>
+        </div>
+        <div id="history" class="surface"></div>
+        <p class="footnote">Latest 25 sessions · All times in UTC</p>
+      </div>
+    </section>
+    <section id="logs" hidden>
+      <h1>Log explorer</h1>
+      <p>Inspect a UTF-8 log in this browser. Files stay on your device. Remove secrets first.</p>
+      <div class="section-heading row">
+        <div id="filename"></div>
+        <div class="tools">
+          <button id="sample" class="outline">Load sample</button>
+          <input id="file" type="file" accept=".txt,.log,.csv" hidden>
+          <button id="choose" class="primary"><i data-icon="upload"></i>Open file</button>
+        </div>
+      </div>
+      <p id="file-error" role="alert" hidden></p>
+      <div id="counts"></div>
+      <details id="repeats" class="surface" hidden>
+        <summary>Recurring errors and warnings</summary>
+        <ol></ol>
+      </details>
+      <div class="section-heading row">
+        <h2>Events <span id="matches" role="status"></span></h2>
+        <div class="tools">
+          <input type="search" id="search" placeholder="Search events" aria-label="Search events">
+          <select id="severity" aria-label="Filter by severity"></select>
+        </div>
+      </div>
+      <div id="events" class="surface"></div>
+      <div class="row pager">
+        <button class="outline" id="previous">Previous</button><span id="page"></span><button class="outline" id="next">Next</button>
+      </div>
+      <p class="footnote">LOG, TXT or CSV · Up to 2 MB and 10,000 events. For CSV, include a message column and optional timestamp, level and source.</p>
+    </section>
+  </div>
+  <dialog aria-labelledby="dialog-title">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <div id="timeout-settings">
+        <label for="minutes">Idle timeout</label>
+        <select id="minutes"></select>
+      </div>
+      <p id="dialog-text"></p>
+      <div class="tools">
+        <button value="cancel" class="outline" autofocus>Cancel</button>
+        <button value="confirm" class="primary" id="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" role="status"></div>
+</div>

@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 from fastapi import FastAPI
+
 from backend.api.routes.health import router as health_router
 from backend.api.routes.sessions import router as sessions_router
 from backend.config import get_settings

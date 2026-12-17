@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local CloudPilot sessions and SQLite transaction files
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

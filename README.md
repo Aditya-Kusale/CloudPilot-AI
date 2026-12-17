@@ -1,50 +1,71 @@
-# ☁️ CloudPilot AI
+# CloudPilot AI
 
-**AI-Powered Multi-Cloud & DevOps Intelligence Platform**
+Run independent local sessions for AWS, Microsoft Azure and Google Cloud. Inspect application logs from a second tab in the same dashboard.
 
-CloudPilot AI is a modular, multi-tenant platform for managing independent AWS, Microsoft Azure, and Google Cloud sessions from one centralized workspace, analyzing operational logs, monitoring infrastructure, understanding cloud costs, and assisting DevOps troubleshooting with AI.
+**Local simulation only.** The browser displays the state of a local FastAPI service. It never signs in to a provider or changes any cloud resources. Provider authentication, live metrics, billing, tenant accounts and AI analysis are future work. No cloud credentials or AI keys are required.
 
-> **Status:** Phase 1 foundation. Provider authentication, live cloud integrations, and AI analysis are planned but are not active yet. No cloud account is connected by this scaffold.
+![The session center showing AWS and Google Cloud simulations running alongside an inactive Azure session](docs/session-center.png)
 
-## Product vision
-- Central Cloud Session Center: connect providers, selectively start/end independent sessions, configure inactivity timeouts, and review session history.
-- Multi-cloud support: AWS, Azure, and GCP with provider-specific authentication.
-- AI log intelligence: parsing, error grouping, evidence-based root-cause investigation, and recommendations.
-- Monitoring and incident management: service health, metrics, timelines, and reports.
-- Cloud Cost Insights: spending trends and resource optimization suggestions.
-- Infrastructure Assistant and AI agents: cloud/DevOps Q&A and multi-step investigation.
-- Security-first design: tenant isolation, least privilege, short-lived credentials, secret redaction, and audit logging.
+## Try the dashboard
 
-See [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+1. In **Sessions**, start AWS and Azure. The countdowns are independent. **Extend** records activity for one provider. **End** leaves other sessions running. **End all sessions** asks for confirmation.
+2. Open the gear to select a 5, 10, 15 or 30 minute idle timeout. The API recalculates deadlines from the last activity, so a shorter setting can immediately end a session. A warning appears during the final two minutes by default.
+3. Filter the latest 25 sessions by provider and download the visible history as CSV. Start, last activity and end times are in UTC.
+4. Open **Log explorer** to inspect the bundled orders-service sample. Filter to **Error** and search for `req-demo-001` to trace two failures. Clear the filter to see the successful retry.
 
-## Initial stack
-Python 3.11+, Streamlit, FastAPI, Pydantic Settings, SQLAlchemy, SQLite (local), PostgreSQL (planned), and Pytest.
+### Local files
+
+Choose a UTF-8 LOG, TXT or CSV file of up to 2 MB and 10,000 events. The log explorer reads files in browser memory, even when the session API is offline. Loading the sample or reloading the page discards the current file.
+
+- Text logs use one event per line. The parser recognizes optional leading ISO timestamps, common severity names and `service=` or `source=` fields. Unrecognized levels appear under **Other**.
+- CSV files require a header with a `message` column. Optionally include `timestamp`, `level` and `source`. Quoted fields can contain commas and line breaks.
+- The explorer shows up to five recurring errors and warnings, grouped by level, source and message after ignoring `request_id` and `trace_id` values. This is deterministic parsing without AI inference.
 
 ## Run locally
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
-```
 
-Start the API:
+Use Python 3.11 or newer. From the repository root, create a virtual environment.
+
 ```bash
-uvicorn backend.main:app --reload
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
-Health: http://127.0.0.1:8000/api/v1/health  
-API docs: http://127.0.0.1:8000/docs
 
-Start the frontend in another terminal:
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`.
+
+Start the API in one terminal.
+
 ```bash
-streamlit run frontend/app.py
+python -m uvicorn backend.main:app --reload
 ```
 
-Run tests: `pytest -q`
+Check [API health](http://127.0.0.1:8000/api/v1/health) or [API docs](http://127.0.0.1:8000/docs). In a second terminal with the same environment activated, start Streamlit.
 
-## Security
-Never commit `.env`, API keys, refresh tokens, private keys, or cloud credentials. Provider credentials and AI keys remain server-side. Initial cloud access is read-only. Do not upload production logs containing secrets.
+```bash
+python -m streamlit run frontend/app.py --server.address 127.0.0.1
+```
+
+Open [the dashboard](http://127.0.0.1:8501). The frontend defaults to `http://127.0.0.1:8000`. To use another API port, set `FRONTEND_API_URL` in the frontend environment or copy `.env.example` to `.env` and edit that value. To move the SQLite file, set `DATABASE_URL` in `.env` or in the API process environment before starting it, for example `sqlite:///./data/cloudpilot.db`.
+
+## Tests
+
+```bash
+python -m pytest -q
+ruff check backend frontend tests
+```
+
+The Python tests use isolated SQLite databases. Run the optional browser log parser tests with Node.js 18 or newer, without installing any npm packages.
+
+```bash
+node --test tests/logs.test.mjs
+```
+
+## Security and scope
+
+Keep this prototype on a trusted local machine. All clients of one API share a single SQLite database and can change the same sessions and settings. There is no user authentication or tenant isolation. Use sanitized logs and never commit credentials, private keys, databases or `.env` files.
+
+See the [architecture](ARCHITECTURE.md) for the current boundaries and the [roadmap](PROJECT_ROADMAP.md) for planned cloud and DevOps features.
 
 ## Author
+
 **Aditya Kusale** · [GitHub](https://github.com/Aditya-Kusale) · [LinkedIn](https://www.linkedin.com/in/aditya-kusale/)

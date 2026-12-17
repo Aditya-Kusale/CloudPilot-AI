@@ -1,7 +1,9 @@
 """CloudPilot simulated session-management API."""
 from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+
 from backend.sessions import service
 
 router = APIRouter(prefix="/sessions", tags=["Cloud Sessions"])
