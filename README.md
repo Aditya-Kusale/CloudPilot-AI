@@ -1,5 +1,11 @@
 # CloudPilot AI
 
+**[Open dashboard](https://cloudpilot-aditya.vercel.app/)** · [Run the API version locally](#run-locally)
+
+The public dashboard runs in one browser tab. Start a session, extend the timer, end it and export its history. Reloading resets the simulation. The log explorer processes files locally.
+
+To reproduce the hosted version, run `python build_demo.py` and serve `dist/` with `python -m http.server 8000 --directory dist --bind 127.0.0.1`.
+
 Run independent local sessions for AWS, Microsoft Azure and Google Cloud. Inspect application logs from a second tab in the same dashboard.
 
 **Local simulation only.** The browser displays the state of a local FastAPI service. It never signs in to a provider or changes any cloud resources. Provider authentication, live metrics, billing, tenant accounts and AI analysis are future work. No cloud credentials or AI keys are required.
@@ -55,6 +61,8 @@ python -m streamlit run frontend/app.py --server.address 127.0.0.1
 Open [the dashboard](http://127.0.0.1:8501). The frontend defaults to `http://127.0.0.1:8000`. To use another API port, set `FRONTEND_API_URL` in the frontend environment or copy `.env.example` to `.env` and edit that value. To move the SQLite file, set `DATABASE_URL` in `.env` or in the API process environment before starting it, for example `sqlite:///./data/cloudpilot.db`.
 
 ## Tests
+
+With Playwright installed and the static site running, use `python tests/demo.py http://127.0.0.1:8000/` to check the browser demo.
 
 ```bash
 python -m pytest -q
