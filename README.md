@@ -6,12 +6,19 @@ Run independent local sessions for AWS, Microsoft Azure and Google Cloud. Inspec
 
 ![The session center showing AWS and Google Cloud simulations running alongside an inactive Azure session](docs/session-center.png)
 
+<details>
+<summary>Log explorer with severity filters and sample events</summary>
+
+![Log explorer with severity filters and sample events](docs/log-explorer.png)
+
+</details>
+
 ## Try the dashboard
 
 1. In **Sessions**, start AWS and Azure. The countdowns are independent. **Extend** records activity for one provider. **End** leaves other sessions running. **End all sessions** asks for confirmation.
 2. Open the gear to select a 5, 10, 15 or 30 minute idle timeout. The API recalculates deadlines from the last activity, so a shorter setting can immediately end a session. A warning appears during the final two minutes by default.
 3. Filter the latest 25 sessions by provider and download the visible history as CSV. Start, last activity and end times are in UTC.
-4. Open **Log explorer** to inspect the bundled orders-service sample. Filter to **Error** and search for `req-demo-001` to trace two failures. Clear the filter to see the successful retry.
+4. Open **Log explorer** to inspect the bundled orders-service sample. Select **Error** under **Severity breakdown** and search for `req-demo-001` to trace two failures. Clear the filter to see the successful retry. Select the same level again to deselect it. Multi-source files also support filtering by source.
 
 ### Local files
 

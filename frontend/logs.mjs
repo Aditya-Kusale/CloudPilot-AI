@@ -94,15 +94,21 @@ function setupLogs(root, sample) {
 
   function render() {
     const filter = $('#severity').value;
+    const source = $('#source-filter').value;
+    for (const button of $('#levels').children) {
+      button.setAttribute('aria-pressed', button.value === filter);
+    }
     const term = $('#search').value.toLowerCase().trim();
+    $('#clear-logs').disabled = !(filter || source || term);
     const matches = events.filter(event =>
+      (!source || event.source === source) &&
       (!filter || event.severity === filter) &&
       (!term || Object.values(event).some(s => s.toLowerCase().includes(term))));
     const pages = Math.max(1, Math.ceil(matches.length / size));
     $('#matches').textContent = matches.length;
     $('#events').replaceChildren();
     if (!matches.length) {
-      $('#events').innerHTML = '<div class="empty">No matching events. Try a different search or level.</div>';
+      $('#events').innerHTML = '<div class="empty">No matching events. Try a different search or clear filters.</div>';
     }
     for (const event of matches.slice(page * size, page * size + size)) {
       const row = document.createElement('div');
@@ -129,18 +135,37 @@ function setupLogs(root, sample) {
     $('#sample').disabled = isSample;
     $('#search').value = '';
     $('#severity').replaceChildren(new Option('All levels', ''));
-    for (const level of new Set(events.map(e => e.severity))) {
-      $('#severity').add(new Option(level));
-    }
-    $('#counts').replaceChildren();
     const sources = new Set(events.map(e => e.source).filter(Boolean));
-    const total = level => events.filter(e => e.severity === level).length;
-    const counts = {Events: events.length, Errors: total('Error'), Warnings: total('Warning'), Sources: sources.size};
-    for (const [name, count] of Object.entries(counts)) {
-      const tile = document.createElement('div');
-      tile.className = 'surface';
-      tile.innerHTML = name + '<b>' + count + '</b>';
-      $('#counts').append(tile);
+    const sourceFilter = $('#source-filter');
+    sourceFilter.replaceChildren(new Option('All sources', ''));
+    for (const source of [...sources].sort()) sourceFilter.add(new Option(source, source));
+    sourceFilter.hidden = sources.size < 2 && !(sources.size && events.some(e => !e.source));
+    $('#source-total').textContent = sources.size + (sources.size === 1 ? ' source' : ' sources');
+    $('#event-total').textContent = events.length.toLocaleString();
+    $('#levels').replaceChildren();
+    $('#segments').replaceChildren();
+    for (const level of ['Error', 'Warning', 'Info', 'Debug', 'Trace', 'Other']) {
+      const count = events.filter(event => event.severity === level).length;
+      if (!count) continue;
+      $('#severity').add(new Option(level));
+      const segment = document.createElement('span');
+      segment.dataset.level = level;
+      segment.style.flex = String(count);
+      $('#segments').append(segment);
+      const button = document.createElement('button');
+      button.value = level;
+      button.dataset.level = level;
+      button.textContent = level;
+      const number = document.createElement('b');
+      number.textContent = count.toLocaleString();
+      button.append(number);
+      button.title = (count * 100 / events.length).toFixed(1) + '% of all events';
+      button.onclick = () => {
+        $('#severity').value = $('#severity').value === level ? '' : level;
+        page = 0;
+        render();
+      };
+      $('#levels').append(button);
     }
     const issues = recurringIssues(events);
     $('#repeats').hidden = !issues.length;
@@ -157,7 +182,13 @@ function setupLogs(root, sample) {
     render();
   }
 
-  $('#search').oninput = $('#severity').onchange = () => { page = 0; render(); };
+  $('#clear-logs').onclick = () => {
+    $('#severity').value = $('#source-filter').value = $('#search').value = '';
+    page = 0;
+    render();
+    $('#search').focus();
+  };
+  $('#source-filter').onchange = $('#search').oninput = $('#severity').onchange = () => { page = 0; render(); };
   $('#previous').onclick = () => { page--; render(); };
   $('#next').onclick = () => { page++; render(); };
   $('#sample').onclick = () => load(sample, 'application_sample.log', true);

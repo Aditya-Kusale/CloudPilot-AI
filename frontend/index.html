@@ -110,7 +110,14 @@
         </div>
       </div>
       <p id="file-error" role="alert" hidden></p>
-      <div id="counts"></div>
+      <div id="counts" class="surface">
+        <div class="log-total"><span>Total events</span><b id="event-total"></b><small id="source-total"></small></div>
+        <div class="distribution">
+          <div class="row"><strong>Severity breakdown</strong><button id="clear-logs">Clear filters</button></div>
+          <div id="segments" aria-hidden="true"></div>
+          <div id="levels" role="group" aria-label="Filter events by severity"></div>
+        </div>
+      </div>
       <details id="repeats" class="surface" hidden>
         <summary>Recurring errors and warnings</summary>
         <ol></ol>
@@ -119,6 +126,7 @@
         <h2>Events <span id="matches" role="status"></span></h2>
         <div class="tools">
           <input type="search" id="search" placeholder="Search events" aria-label="Search events">
+          <select id="source-filter" aria-label="Filter by source"></select>
           <select id="severity" aria-label="Filter by severity"></select>
         </div>
       </div>
