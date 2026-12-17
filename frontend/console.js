@@ -48,6 +48,19 @@ function setupConsole(root, sample) {
     };
   }
 
+  const accountTab = $('[data-tab="accounts"]');
+  $('#show-accounts').onclick = () => {
+    accountTab.click();
+    accountTab.focus();
+  };
+  setupAccounts(root);
+  if (typeof localKey !== 'undefined') {
+    const followHash = () => {
+      if (location.hash === '#accounts') accountTab.click();
+    };
+    followHash();
+    window.addEventListener('hashchange', followHash);
+  }
   setupLogs(root, sample);
   let snapshot, trigger, receivedAt, toastTimer, historyKey;
   function notice({message, error}) {
@@ -239,4 +252,65 @@ export default function({parentElement, data, setTriggerValue}) {
   root.dashboard.update(data, setTriggerValue);
   const timer = setInterval(root.dashboard.tick, 1000);
   return () => clearInterval(timer);
+}
+
+
+function setupAccounts(root) {
+  const local = typeof localKey !== 'undefined' && !!localKey;
+  const providers = {
+    aws: ['AWS', 'https://console.aws.amazon.com/', 'AWS CLI v2'],
+    azure: ['Azure', 'https://portal.azure.com/', 'Azure CLI'],
+    gcp: ['Google Cloud', 'https://console.cloud.google.com/', 'Google Cloud CLI'],
+  };
+  root.querySelector('#account-help').textContent = local
+    ? 'Use your provider’s browser login. Identity checks are snapshots and do not start simulation timers.'
+    : 'Sign in directly at the official cloud console. This page cannot see your login. Use local verification below to check your identity in CloudPilot.';
+  for (const [id, [label, url, cli]] of Object.entries(providers)) {
+    const panel = document.createElement('article');
+    panel.className = 'surface account';
+    panel.innerHTML = `<div class="row">${logo(id)}<span class="badge">${local ? 'Local CLI' : 'External console'}</span></div>
+      <h3>${names[id]}</h3>
+      <p role="status">${local ? 'No identity checked' : 'Opens ' + new URL(url).hostname}</p>
+      <a class="portal primary" href="${url}" target="_blank" rel="noopener noreferrer">Sign in to ${label}</a>
+      <small>Local verification via ${cli}</small>`;
+    if (local) {
+      const link = panel.querySelector('a');
+      link.className = 'console-link';
+      link.textContent = 'Open console';
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const state = panel.querySelector('p');
+      for (const action of ['login', 'check']) {
+        const button = document.createElement('button');
+        button.className = action === 'login' ? 'primary' : 'outline';
+        button.textContent = action === 'login' ? 'Sign in' : 'Check identity';
+        button.setAttribute('aria-label', button.textContent + ' · ' + label);
+        button.onclick = async () => {
+          const buttons = root.querySelectorAll('.account button');
+          buttons.forEach(item => item.disabled = true);
+          state.classList.remove('verified');
+          state.textContent = action === 'login' ? 'Complete sign-in in your browser…' : 'Checking identity…';
+          try {
+            const response = await fetch('/' + action + '/' + id, {
+              method: 'POST', headers: {'X-CloudPilot': localKey}, redirect: 'error',
+            });
+            const result = await response.json();
+            if (!response.ok) {
+              state.textContent = result.error || 'Restart the local dashboard.';
+              return;
+            }
+            state.textContent = result.identity + ' · Verified ' + new Date(result.checked).toLocaleString();
+            state.classList.add('verified');
+          } catch {
+            state.textContent = 'Local server unavailable. Restart python connect.py.';
+          } finally {
+            buttons.forEach(item => item.disabled = false);
+          }
+        };
+        actions.append(button);
+      }
+      link.before(actions);
+    }
+    root.querySelector('#connections').append(panel);
+  }
 }

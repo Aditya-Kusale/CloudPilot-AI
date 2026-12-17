@@ -11,6 +11,13 @@ with sync_playwright() as driver:
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000/")
+    page.locator("#show-accounts").click()
+    expect(page.locator("#accounts")).to_be_visible()
+    expect(page.locator(".account button")).to_have_count(0)
+    assert page.locator(".portal").evaluate_all(
+        "(links) => links.map(a => a.hostname)"
+    ) == ["console.aws.amazon.com", "portal.azure.com", "console.cloud.google.com"]
+    page.locator('[data-tab="sessions"]').click()
     page.locator("#aws button").click()
     page.locator("#azure button").click()
     expect(page.locator("#count")).to_have_text("2 / 3")

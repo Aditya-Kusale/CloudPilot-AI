@@ -10,7 +10,7 @@ def read(path):
     return (base / path).read_text(encoding="utf-8")
 
 
-def build():
+def render(key=None):
     sample = json.dumps(read("sample_logs/application_sample.log")).replace(
         "<", r"\u003c"
     )
@@ -21,11 +21,17 @@ def build():
 <style>body {{margin:0}} {read("frontend/styles.css")}</style></head>
 <body>{read("frontend/index.html")}
 <script type="module">
+const localKey = {json.dumps(key)};
 const sample = {sample};
 {read("frontend/logs.mjs")}
 {read("frontend/console.js")}
 {read("frontend/browser.js")}
 </script></body></html>"""
+    return page
+
+
+def build():
+    page = render()
     output = base / "dist"
     output.mkdir(exist_ok=True)
     (output / "index.html").write_text(page, encoding="utf-8")

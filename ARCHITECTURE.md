@@ -1,6 +1,12 @@
 # CloudPilot AI — Architecture
 
-## Local runtime
+## Account verification
+
+The public static dashboard and the Streamlit component link directly to provider consoles. Neither can inspect a console session. The separate `python connect.py` launcher renders the same UI on a random loopback port with an unguessable path. Its private key exists only in memory and is absent from the public build. Identity requests require the expected Host, Origin and a per-launch request header. Browser input selects only a fixed provider and operation. No arbitrary commands or credentials are accepted.
+
+The launcher serializes CLI operations. Azure and Google use temporary configuration directories. AWS uses the local cloudpilot SSO profile. Token output and CLI diagnostics are discarded. Only an account identifier and check time or a generic error reach the UI. This is single-user desktop functionality. No provider identity is stored in the session database.
+
+## Local simulator runtime
 
 The Streamlit application hosts a v2 component with bundled HTML, CSS and JavaScript. Its Python callbacks validate explicit session actions and issue HTTP requests to the configured FastAPI server. The browser updates countdowns locally between 15-second snapshots. A countdown reaching zero requests a fresh snapshot. Polling leaves last activity unchanged.
 
@@ -8,7 +14,7 @@ FastAPI stores simulated sessions and the configured timeout in SQLite. Each ope
 
 The component reads log files with the browser File API. Parsing, summary counts, grouping and search run on the client. Only the bundled sample travels from Streamlit to the browser. The dashboard uses no remote assets.
 
-The local service has one shared workspace, no authentication, no provider connections and no AI calls. The rest of this document describes intended production boundaries.
+The FastAPI simulator has one shared workspace, no authentication, no provider connections and no AI calls. The rest of this document describes intended production boundaries.
 
 ## Planned high-level flow
 ```text

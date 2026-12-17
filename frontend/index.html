@@ -11,6 +11,7 @@
       </div>
       <nav aria-label="Workspace">
         <button data-tab="sessions" aria-current="page"><i data-icon="grid"></i>Sessions</button>
+        <button data-tab="accounts">Accounts</button>
         <button data-tab="logs"><i data-icon="terminal"></i>Log explorer</button>
       </nav>
       <div class="right">
@@ -20,6 +21,17 @@
     </div>
   </header>
   <div class="wrap content">
+    <section id="accounts" hidden>
+      <h1>Cloud accounts</h1>
+      <p id="account-help"></p>
+      <div id="connections"></div>
+      <div class="surface account-guide">
+        <h2>Verify accounts on your computer</h2>
+        <p>Install the CLI for the provider you use. For AWS, first run <code>aws configure sso --profile cloudpilot</code> with your IAM Identity Center details.</p>
+        <p>From the CloudPilot repository, run <code>python connect.py</code>. Select Sign in from the local dashboard and approve access on the provider’s website. Check identity confirms the current CLI account.</p>
+        <a href="https://github.com/Aditya-Kusale/CloudPilot-AI#cloud-sign-in" target="_blank" rel="noopener noreferrer">Setup and sign-out instructions</a>
+      </div>
+    </section>
     <section id="sessions">
       <div class="sky">
         <svg class="plane" viewBox="0 0 630 210" fill="none" aria-hidden="true">
@@ -62,7 +74,7 @@
             <h1>Session center</h1>
             <span class="tag"><i data-icon="flask"></i>Simulation</span>
           </div>
-          <p>Manage local sessions without connecting cloud accounts.</p>
+          <p>These timers simulate activity. <button id="show-accounts">Sign in to cloud services →</button></p>
           <div class="summary">
             <div><i data-icon="pulse"></i>Active <b id="count">—</b></div>
             <div><i data-icon="clock"></i>Idle timeout <b id="timeout">—</b></div>
@@ -78,7 +90,7 @@
       </div>
       <div id="online" hidden>
         <div class="section-heading row">
-          <h2>Cloud providers</h2>
+          <h2>Simulated sessions</h2>
           <button id="end-all" class="outline"><i data-icon="stop"></i>End all sessions</button>
         </div>
         <div id="providers"></div>

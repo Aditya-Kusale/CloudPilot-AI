@@ -1,14 +1,35 @@
 # CloudPilot AI
 
-**[Open dashboard](https://cloudpilot-aditya.vercel.app/)** · [Run the API version locally](#run-locally)
+**[Cloud sign-in](https://cloudpilot-aditya.vercel.app/#accounts)** · [Session simulator](https://cloudpilot-aditya.vercel.app/) · [Run the API locally](#run-locally)
 
-The public dashboard runs in one browser tab. Start a session, extend the timer, end it and export its history. Reloading resets the simulation. The log explorer processes files locally.
+Open AWS, Microsoft Azure or Google Cloud from **Accounts**. Each provider handles sign-in on its own website. The public dashboard cannot verify who signed in. Use the private launcher below to check an account from CloudPilot.
 
-To reproduce the hosted version, run `python build_demo.py` and serve `dist/` with `python -m http.server 8000 --directory dist --bind 127.0.0.1`.
+![Cloud accounts with links to the three official consoles](docs/cloud-accounts.png)
 
-Run independent local sessions for AWS, Microsoft Azure and Google Cloud. Inspect application logs from a second tab in the same dashboard.
+## Cloud sign-in
 
-**Local simulation only.** The browser displays the state of a local FastAPI service. It never signs in to a provider or changes any cloud resources. Provider authentication, live metrics, billing, tenant accounts and AI analysis are future work. No cloud credentials or AI keys are required.
+Use a trusted computer with Python 3.11 or newer and a desktop browser. Install only the CLI for the provider you want to use. Choose a low-privilege test identity. CloudPilot checks identity only, but the CLI login may grant wider permissions.
+
+| Provider | Setup | What the private dashboard checks |
+| --- | --- | --- |
+| AWS | Install [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Run `aws configure sso --profile cloudpilot` once using your organization's IAM Identity Center start URL, SSO region and assigned role. | Runs SSO login for that profile and displays the account number returned by STS GetCallerIdentity. |
+| Azure | Install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). | Checks that the CLI can obtain an access token and displays the active account name. |
+| Google Cloud | Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install). | Checks token availability and displays the active account email. |
+
+From the repository root, run the following command. No Python dependencies are required for this mode.
+
+```bash
+python connect.py
+```
+
+1. A private dashboard opens on 127.0.0.1. If it doesn't, open the URL printed in your terminal on that computer. Keep the URL private.
+2. Choose **Sign in** under the provider. Complete sign-in and any MFA in the provider's browser window. Never paste credentials into CloudPilot. If the browser doesn't open, check your CLI installation and default browser.
+3. Return to **Accounts** to see the verified identity and timestamp. **Check identity** runs the check again without starting login. A timestamp records a past check and does not guarantee continued access.
+4. Close the tab and press Ctrl+C in the terminal to stop the launcher. Azure and Google CLI configurations are temporary. Removing local files does not revoke provider grants or end browser sessions. AWS uses your existing SSO cache. To clear **all** cached AWS CLI SSO sessions, use `aws sso logout` only if you intend to sign out of every SSO profile. Sign out of the provider consoles separately.
+
+**Sessions are simulated.** Timers and End all affect only the simulator. They do not control cloud credentials, billable resources or console logins. The public version stores sessions in memory until reload. The optional Streamlit and FastAPI version uses SQLite. Both process logs in the browser.
+
+Build the public version with `python build_demo.py` and serve it with `python -m http.server 8000 --directory dist --bind 127.0.0.1`. Never expose the private launcher through a tunnel or shared server.
 
 ![The session center showing AWS and Google Cloud simulations running alongside an inactive Azure session](docs/session-center.png)
 

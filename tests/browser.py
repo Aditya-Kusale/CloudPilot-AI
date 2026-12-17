@@ -138,7 +138,7 @@ def check_console(url):
         loc("#previous").click()
         assert loc(".event").count() == 50
         loc('[data-tab="sessions"]').click()
-        for view in ("sessions", "logs"):
+        for view in ("sessions", "accounts", "logs"):
             loc(f'[data-tab="{view}"]').click()
             for w in [
                 320,
