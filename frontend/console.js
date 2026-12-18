@@ -289,8 +289,10 @@ function setupAccounts(root) {
         button.textContent = {login: 'Sign in', check: 'Check identity', health: 'Read resource status'}[action];
         button.setAttribute('aria-label', button.textContent + ' · ' + label);
         button.onclick = async () => {
+          // Keep the initiating button focusable through provider redirects.
+          if (button.getAttribute('aria-disabled') === 'true') return;
           const buttons = root.querySelectorAll('.account button');
-          buttons.forEach(item => item.disabled = true);
+          buttons.forEach(item => item.setAttribute('aria-disabled', 'true'));
           report.replaceChildren();
           state.classList.remove('verified');
           state.textContent = action === 'login' ? 'Complete sign-in in your browser…' : action === 'health' ? 'Checking resources…' : 'Checking identity…';
@@ -316,7 +318,7 @@ function setupAccounts(root) {
           } catch {
             state.textContent = 'Local server unavailable. Restart python connect.py.';
           } finally {
-            buttons.forEach(item => item.disabled = false);
+            buttons.forEach(item => item.removeAttribute('aria-disabled'));
           }
         };
         actions.append(button);

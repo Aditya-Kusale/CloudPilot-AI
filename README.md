@@ -106,7 +106,10 @@ The browser suite starts its own API and Streamlit processes on loopback ports w
 python -m pip install playwright
 python -m playwright install chromium
 python tests/browser.py
+python -m tests.accounts
 ```
+
+The private Accounts browser test uses mocked AWS, Azure and Google Cloud responses. It checks keyboard focus, identity verification, resource status and error recovery without contacting providers.
 
 Set `CHROMIUM_PATH` to use an installed Chromium instead of downloading one.
 
