@@ -263,13 +263,13 @@ function setupAccounts(root) {
     gcp: ['Google Cloud', 'https://console.cloud.google.com/', 'Google Cloud CLI'],
   };
   root.querySelector('#account-help').textContent = local
-    ? 'Use your provider’s browser login. Identity checks are snapshots and do not start simulation timers.'
+    ? 'Sign in with your provider. Identity checks are snapshots. Reading resource status is optional and may incur provider charges.'
     : 'Sign in directly at the official cloud console. This page cannot see your login. Use local verification below to check your identity in CloudPilot.';
   for (const [id, [label, url, cli]] of Object.entries(providers)) {
     const panel = document.createElement('article');
     panel.className = 'surface account';
     panel.innerHTML = `<div class="row">${logo(id)}<span class="badge">${local ? 'Local CLI' : 'External console'}</span></div>
-      <h3>${names[id]}</h3>
+      <h2>${names[id]}</h2>
       <p role="status">${local ? 'No identity checked' : 'Opens ' + new URL(url).hostname}</p>
       <a class="portal primary" href="${url}" target="_blank" rel="noopener noreferrer">Sign in to ${label}</a>
       <small>Local verification via ${cli}</small>`;
@@ -280,11 +280,32 @@ function setupAccounts(root) {
       const actions = document.createElement('div');
       actions.className = 'actions';
       const state = panel.querySelector('p');
+      const installed = localSetup[id];
+      const needsProject = id === 'gcp' && !localSetup.projectConfigured;
+      panel.querySelector('.badge').textContent = installed ? 'CLI found' : 'CLI missing';
+      const guide = panel.querySelector('small');
+      if (!installed) {
+        const docs = {
+          aws: 'https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html',
+          azure: 'https://learn.microsoft.com/cli/azure/install-azure-cli',
+          gcp: 'https://cloud.google.com/sdk/docs/install',
+        };
+        const install = link.cloneNode(false);
+        install.href = docs[id];
+        install.textContent = 'Install ' + cli;
+        guide.replaceChildren(install, ', then restart CloudPilot.');
+      } else {
+        guide.textContent = 'Local verification via ' + cli;
+      }
+      if (needsProject) {
+        guide.append(' For resource status, set CLOUDPILOT_GCP_PROJECT to your project ID before starting CloudPilot.');
+      }
       const report = document.createElement('div');
       report.className = 'resource-report';
       report.setAttribute('aria-live', 'polite');
       for (const action of ['login', 'check', 'health']) {
         const button = document.createElement('button');
+        button.disabled = !installed || (action === 'health' && needsProject);
         button.className = action === 'login' ? 'primary' : 'outline';
         button.textContent = {login: 'Sign in', check: 'Check identity', health: 'Read resource status'}[action];
         button.setAttribute('aria-label', button.textContent + ' · ' + label);

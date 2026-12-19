@@ -10,7 +10,7 @@ def read(path):
     return (base / path).read_text(encoding="utf-8")
 
 
-def render(key=None):
+def render(key=None, setup=None):
     sample = json.dumps(read("sample_logs/application_sample.log")).replace(
         "<", r"\u003c"
     )
@@ -22,6 +22,7 @@ def render(key=None):
 <body>{read("frontend/index.html")}
 <script type="module">
 const localKey = {json.dumps(key)};
+const localSetup = {json.dumps(setup if key else None)};
 const sample = {sample};
 {read("frontend/logs.mjs")}
 {read("frontend/console.js")}

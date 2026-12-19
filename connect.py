@@ -9,6 +9,7 @@ import webbrowser
 from collections import Counter
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from shutil import which
 from tempfile import TemporaryDirectory
 
 from build_demo import render
@@ -180,7 +181,13 @@ class Handler(BaseHTTPRequestHandler):
             or self.path != self.server.path
         ):
             return self.respond(404, {})
-        self.respond(200, render(self.server.key), "text/html")
+        # Only expose availability flags, never paths or configuration values.
+        setup = {
+            provider: which(command[0], path=self.server.env.get("PATH")) is not None
+            for provider, command in LOGIN.items()
+        }
+        setup["projectConfigured"] = bool(self.server.env.get("CLOUDSDK_CORE_PROJECT"))
+        self.respond(200, render(self.server.key, setup), "text/html")
 
     def do_POST(self):
         if (
@@ -197,6 +204,14 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self.respond(404, {})
         _, action, provider = parts
+        if (
+            action == "health"
+            and provider == "gcp"
+            and not self.server.env.get("CLOUDSDK_CORE_PROJECT")
+        ):
+            return self.respond(400, {
+                "error": "Set CLOUDPILOT_GCP_PROJECT and restart CloudPilot before reading resources."
+            })
         if not self.server.lock.acquire(blocking=False):
             return self.respond(409, {"error": "Finish the current sign-in first."})
         try:
@@ -237,8 +252,9 @@ def make_server(directory):
         CLOUDSDK_CONFIG=os.path.join(directory, "gcloud"),
         AWS_EC2_METADATA_DISABLED="true",
     )
-    if os.environ.get("CLOUDPILOT_GCP_PROJECT"):
-        server.env["CLOUDSDK_CORE_PROJECT"] = os.environ["CLOUDPILOT_GCP_PROJECT"]
+    project = os.environ.get("CLOUDPILOT_GCP_PROJECT", "").strip()
+    if project:
+        server.env["CLOUDSDK_CORE_PROJECT"] = project
     return server
 
 

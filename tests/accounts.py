@@ -10,11 +10,30 @@ from playwright.sync_api import expect, sync_playwright
 import connect
 
 
+def check_setup(browser, url, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    with patch("connect.which", side_effect=lambda cmd, **kw: None if cmd == "aws" else "/example"):
+        page.goto(url)
+    expect(page.get_by_role("main")).to_have_count(1)
+    expect(page.locator(".account h2")).to_have_count(3)
+    aws, azure, google = page.locator(".account").all()
+    expect(aws.locator("button:disabled")).to_have_count(3)
+    expect(aws.get_by_role("link", name="Install AWS CLI v2")).to_be_visible()
+    expect(aws.get_by_role("link", name="Open console")).to_be_visible()
+    expect(azure.locator("button:enabled")).to_have_count(3)
+    expect(google.locator("button:enabled")).to_have_count(2)
+    expect(google.get_by_role("button", name="Read resource status")).to_be_disabled()
+    expect(google).to_contain_text("CLOUDPILOT_GCP_PROJECT")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+
+
 def check(browser, url, width):
     page = browser.new_page(viewport={"width": width, "height": 900})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(url)
+    with patch("connect.which", return_value="/example"):
+        page.goto(url)
     expect(page.locator("#accounts")).to_be_visible()
     for index, provider in enumerate(("aws", "azure", "gcp")):
         account = page.locator(".account").nth(index)
@@ -59,7 +78,11 @@ if __name__ == "__main__":
             with sync_playwright() as driver:
                 browser = driver.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
                 for width in (1440, 390, 320):
-                    check(browser, "http://" + server.host + server.path + "#accounts", width)
+                    url = "http://" + server.host + server.path + "#accounts"
+                    server.env.pop("CLOUDSDK_CORE_PROJECT", None)
+                    check_setup(browser, url, width)
+                    server.env["CLOUDSDK_CORE_PROJECT"] = "test-project"
+                    check(browser, url, width)
                 browser.close()
         finally:
             server.shutdown()

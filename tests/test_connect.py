@@ -101,3 +101,22 @@ def test_resources_need_valid_identity(local):
         response = client.post("/health/aws", headers=headers)
         assert response.json()["health"] == health.return_value
         health.assert_called_once_with("aws", server.env)
+
+
+def test_resource_check_requires_explicit_google_project(local):
+    server, client = local
+    headers = {"Origin": "http://" + server.host, "X-CloudPilot": server.key}
+    server.env.pop("CLOUDSDK_CORE_PROJECT", None)
+    with patch("connect.verify") as verify, patch("connect.health") as health:
+        verify.return_value = {"identity": "demo"}
+        health.return_value = {}
+        response = client.post("/health/gcp", headers=headers)
+        assert response.status_code == 400
+        assert "CLOUDPILOT_GCP_PROJECT" in response.json()["error"]
+        verify.assert_not_called()
+        health.assert_not_called()
+        assert client.post("/check/gcp", headers=headers).status_code == 200
+        server.env["CLOUDSDK_CORE_PROJECT"] = "private-project"
+        assert client.post("/health/gcp", headers=headers).status_code == 200
+        health.assert_called_once_with("gcp", server.env)
+        assert "private-project" not in client.get(server.path).text

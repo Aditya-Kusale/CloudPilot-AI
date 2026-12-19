@@ -24,6 +24,10 @@ From the repository root, run the following command. No Python dependencies are 
 python connect.py
 ```
 
+The private dashboard checks for each provider’s command-line tool on your computer. **CLI found** means the executable is available. Sign in or check identity to verify the account. If you see **CLI missing**, follow the installation link and restart the launcher. **Open console** remains available without the CLI.
+
+Google Cloud sign-in and identity checks work without a project ID. To enable **Read resource status**, set `CLOUDPILOT_GCP_PROJECT` before launching. The dashboard receives only the setup flags, without local installation paths or the configured project ID.
+
 1. A private dashboard opens on 127.0.0.1. If it doesn't, open the URL printed in your terminal on that computer. Keep the URL private.
 2. Choose **Sign in** under the provider. Complete sign-in and any MFA in the provider's browser window. Never paste credentials into CloudPilot. If the browser doesn't open, check your CLI installation and default browser.
 3. Return to **Accounts** to see the verified identity and timestamp. **Check identity** runs the check again without starting login. A timestamp records a past check and does not guarantee continued access.

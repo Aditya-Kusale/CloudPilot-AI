@@ -5,6 +5,8 @@ const allowed = [5, 10, 15, 30];
 let minutes = 15;
 const iso = ms => new Date(ms).toISOString();
 const root = document.querySelector('#console');
+// Streamlit supplies its own main landmark when embedding this workspace.
+root.querySelector('.content').setAttribute('role', 'main');
 const dashboard = setupConsole(root, sample);
 
 function end(id, reason, at) {
