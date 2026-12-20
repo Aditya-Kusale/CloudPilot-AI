@@ -1,7 +1,7 @@
 // Local only. Neither filenames nor event text cross the Streamlit bridge.
 function csvRows(text) {
   const rows = [];
-  let row = [], field = '', quoted = false;
+  let row = [], field = '', quoted = false, closed = false;
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
     if (char === '"') {
@@ -9,23 +9,28 @@ function csvRows(text) {
         field += '"';
         i++;
       } else {
+        if (closed || (!quoted && field)) throw Error('Unexpected quote in an unquoted CSV field.');
+        closed = quoted;
         quoted = !quoted;
       }
     } else if (!quoted && char === ',') {
       row.push(field);
       field = '';
+      closed = false;
       if (row.length >= 100) throw Error('CSV files can have at most 100 columns.');
     } else if (!quoted && (char === '\n' || char === '\r')) {
-      if (row.length || field.trim()) rows.push([...row, field]);
+      if (row.length || field.trim() || closed) rows.push([...row, field]);
       if (rows.length > 10001) throw Error('Choose a file with up to 10,000 events.');
       row = [];
       field = '';
+      closed = false;
     } else {
+      if (closed) throw Error('Unexpected text after a quoted CSV field.');
       field += char;
     }
   }
   if (quoted) throw Error('Incomplete quoted field in CSV.');
-  if (row.length || field.trim()) rows.push([...row, field]);
+  if (row.length || field.trim() || closed) rows.push([...row, field]);
   return rows;
 }
 
@@ -90,7 +95,7 @@ export function recurringIssues(events) {
 function setupLogs(root, sample) {
   const $ = selector => root.querySelector(selector);
   const size = 50;
-  let events = [], page = 0;
+  let events = [], page = 0, selection = 0;
 
   function render() {
     const filter = $('#severity').value;
@@ -191,18 +196,24 @@ function setupLogs(root, sample) {
   $('#source-filter').onchange = $('#search').oninput = $('#severity').onchange = () => { page = 0; render(); };
   $('#previous').onclick = () => { page--; render(); };
   $('#next').onclick = () => { page++; render(); };
-  $('#sample').onclick = () => load(sample, 'application_sample.log', true);
+  $('#sample').onclick = () => {
+    selection++;
+    load(sample, 'application_sample.log', true);
+  };
   $('#choose').onclick = () => $('#file').click();
   $('#file').onchange = async event => {
     const file = event.target.files[0];
     if (!file) return;
+    // A slower read must not replace a newer selection or its error message.
+    const request = ++selection;
     event.target.value = '';
     try {
       if (file.size > 2_000_000) throw Error('Choose a file of 2 MB or less.');
       if (!/\.(txt|log|csv)$/i.test(file.name)) throw Error('Choose a LOG, TXT or CSV file.');
       const contents = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer());
-      load(contents, file.name);
+      if (selection === request) load(contents, file.name);
     } catch (error) {
+      if (selection !== request) return;
       $('#file-error').hidden = false;
       $('#file-error').textContent = error instanceof TypeError ? 'Choose a UTF-8 text file.' : error.message;
     }

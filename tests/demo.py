@@ -28,6 +28,32 @@ with sync_playwright() as driver:
     page.locator("[data-tab=logs]").click()
     page.fill("#search", "req-demo-001")
     expect(page.locator("#matches")).to_have_text("3")
+    # Force a slower first selection to finish after the second one.
+    page.evaluate("""async () => {
+        const choose = file => document.querySelector('#file').onchange({target:{files:[file]}});
+        let finish;
+        const slow = new File(['ERROR stale event'], 'slow.log');
+        slow.arrayBuffer = () => new Promise(resolve => { finish = resolve; });
+        const pending = choose(slow);
+        await choose(new File(['source,level,message\\napi,ERROR,busy\\nweb,INFO,ready'], 'latest.csv'));
+        finish(new TextEncoder().encode('ERROR stale event').buffer);
+        await pending;
+    }""")
+    expect(page.locator("#filename")).to_have_text("latest.csv")
+    page.select_option("#source-filter", "api")
+    expect(page.locator("#matches")).to_have_text("1")
+    expect(page.locator("#events")).to_contain_text("busy")
+    page.set_input_files("#file", {
+        "name": "broken.csv", "mimeType": "text/csv",
+        "buffer": b'message\n"failure"tail',
+    })
+    expect(page.locator("#file-error")).to_contain_text("quoted")
+    expect(page.locator("#filename")).to_have_text("latest.csv")
+    expect(page.locator("#source-filter")).to_have_value("api")
+    expect(page.locator("#matches")).to_have_text("1")
+    page.click("#sample")
+    expect(page.locator("#file-error")).to_be_hidden()
+    expect(page.locator("#matches")).to_have_text("6")
     for width in (1440, 390, 320):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

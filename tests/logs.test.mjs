@@ -46,3 +46,14 @@ test('invalid files fail clearly', () => {
   assert.throws(() => parseEvents('message\n"unfinished', true), /quoted/);
   assert.throws(() => parseEvents('message\na,b', true), /columns/);
 });
+
+test('CSV rejects misplaced quotes instead of merging log messages', () => {
+  for (const text of ['message\n"failure"tail', 'message\nfirst "part\nsecond"']) {
+    assert.throws(() => parseEvents(text, true), /quoted/);
+  }
+});
+
+test('CSV preserves explicitly empty messages and ignores blank lines', () => {
+  const rows = parseEvents('message\r\n""\r\n\r\n"ok"\r\n""', true);
+  assert.deepEqual(rows.map(row => row.message), ['', 'ok', '']);
+});
