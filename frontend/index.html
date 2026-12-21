@@ -135,14 +135,14 @@
         <ol></ol>
       </details>
       <div class="section-heading row">
-        <h2>Events <span id="matches" role="status"></span></h2>
+        <h2><span id="events-title">Events</span> <span id="matches" role="status"></span></h2>
         <div class="tools">
           <input type="search" id="search" placeholder="Search events" aria-label="Search events">
           <select id="source-filter" aria-label="Filter by source"></select>
           <select id="severity" aria-label="Filter by severity"></select>
         </div>
       </div>
-      <div id="events" class="surface"></div>
+      <div id="events" class="surface" role="group" aria-labelledby="events-title page" tabindex="-1"></div>
       <div class="row pager">
         <button class="outline" id="previous">Previous</button><span id="page"></span><button class="outline" id="next">Next</button>
       </div>

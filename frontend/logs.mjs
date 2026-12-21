@@ -194,11 +194,20 @@ function setupLogs(root, sample) {
     $('#search').focus();
   };
   $('#source-filter').onchange = $('#search').oninput = $('#severity').onchange = () => { page = 0; render(); };
-  $('#previous').onclick = () => { page--; render(); };
-  $('#next').onclick = () => { page++; render(); };
+  function changePage(step) {
+    page += step;
+    render();
+    // The pager can disable its active button or leave new events above the viewport.
+    const results = $('#events');
+    results.focus({preventScroll: true});
+    results.scrollIntoView({block: 'start'});
+  }
+  $('#previous').onclick = () => changePage(-1);
+  $('#next').onclick = () => changePage(1);
   $('#sample').onclick = () => {
     selection++;
     load(sample, 'application_sample.log', true);
+    $('#search').focus();
   };
   $('#choose').onclick = () => $('#file').click();
   $('#file').onchange = async event => {

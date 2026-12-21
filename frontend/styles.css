@@ -167,6 +167,7 @@ dialog select { width: 100%; }
 #repeats b { flex-shrink: 0; font-size: 13px; }
 #repeats span { overflow-wrap: anywhere; }
 .pager { margin-top: 15px; }
+#events { scroll-margin-top: 12px; }
 .event { padding: 18px; display: grid; gap: 14px; grid-template-columns: 185px 85px 110px 1fr; align-items: baseline; font-size: 14px; overflow-wrap: anywhere; }
 .event + .event { border-top: 1px solid var(--line); }
 .time { color: var(--copy); font-variant-numeric: tabular-nums; }

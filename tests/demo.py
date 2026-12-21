@@ -52,10 +52,26 @@ with sync_playwright() as driver:
     expect(page.locator("#source-filter")).to_have_value("api")
     expect(page.locator("#matches")).to_have_text("1")
     page.click("#sample")
+    expect(page.locator("#search")).to_be_focused()
     expect(page.locator("#file-error")).to_be_hidden()
     expect(page.locator("#matches")).to_have_text("6")
+    page.set_input_files("#file", {
+        "name": "pages.log", "mimeType": "text/plain",
+        "buffer": b"".join(f"INFO event {n}\n".encode() for n in range(1, 102)),
+    })
+    expect(page.locator("#matches")).to_have_text("101")
     for width in (1440, 390, 320):
         page.set_viewport_size({"width": width, "height": 900})
+        for button, number in [("#next", 2), ("#next", 3), ("#previous", 2), ("#previous", 1)]:
+            pager = page.locator(button)
+            pager.scroll_into_view_if_needed()
+            pager.press("Enter")
+            results = page.locator("#events")
+            expect(results).to_be_focused()
+            expect(results).to_have_accessible_name(f"Events Page {number} of 3")
+            first = results.locator(".event").first
+            expect(first).to_contain_text(f"event {1 + 50 * (number - 1)}")
+            expect(first).to_be_in_viewport(ratio=1)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     browser.close()

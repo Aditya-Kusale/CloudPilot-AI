@@ -134,8 +134,10 @@ def check_console(url):
         )
         expect(loc("#matches")).to_have_text("60")
         loc("#next").click()
+        expect(loc("#events")).to_be_focused()
         assert loc(".event").count() == 10
         loc("#previous").click()
+        expect(loc("#events")).to_be_focused()
         assert loc(".event").count() == 50
         loc('[data-tab="sessions"]').click()
         for view in ("sessions", "accounts", "logs"):

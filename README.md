@@ -57,6 +57,7 @@ Build the public version with `python build_demo.py` and serve it with `python -
 
 Choose a UTF-8 LOG, TXT or CSV file of up to 2 MB and 10,000 events. The log explorer reads files in browser memory, even when the session API is offline. Loading the sample or reloading the page discards the current file.
 
+- Each page shows up to 50 matching events. **Next** and **Previous** move focus to the new page and bring its first event into view. **Load sample** returns focus to search.
 - Text logs use one event per line. The parser recognizes optional leading ISO timestamps, common severity names and `service=` or `source=` fields. Unrecognized levels appear under **Other**.
 - CSV files require a header with a `message` column. Optionally include `timestamp`, `level` and `source`. Quoted fields can contain commas and line breaks. Double any quote inside a quoted field.
 - The latest file selection takes priority, even if an earlier file is still loading. If validation fails, the current log and filters stay in place.
