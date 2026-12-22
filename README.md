@@ -89,6 +89,10 @@ python -m streamlit run frontend/app.py --server.address 127.0.0.1
 
 Open [the dashboard](http://127.0.0.1:8501). The frontend defaults to `http://127.0.0.1:8000`. To use another API port, set `FRONTEND_API_URL` in the frontend environment or copy `.env.example` to `.env` and edit that value. To move the SQLite file, set `DATABASE_URL` in `.env` or in the API process environment before starting it, for example `sqlite:///./data/cloudpilot.db`.
 
+### Dashboard navigation
+
+The standalone demo and private launcher support `#sessions`, `#accounts` and `#logs`. Back and Forward switch views without clearing the current log or filters. Reloading clears browser-only data. Keep private launcher URLs on your own device.
+
 ## Tests
 
 With Playwright installed and the static site running, use `python tests/demo.py http://127.0.0.1:8000/` to check the browser demo.

@@ -37,14 +37,23 @@ function setupConsole(root, sample) {
   const $ = selector => root.querySelector(selector);
   const $$ = selector => root.querySelectorAll(selector);
   for (const node of $$('[data-icon]')) node.innerHTML = icon(node.dataset.icon);
-  for (const tab of $$('[data-tab]')) {
+  // Streamlit owns the URL of the embedded console.
+  const standalone = typeof localKey !== 'undefined';
+  const tabs = [...$$('[data-tab]')];
+  function selectTab(tab) {
+    for (const button of tabs) {
+      const current = button === tab;
+      $('#' + button.dataset.tab).hidden = !current;
+      if (current) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    if (standalone) document.title = 'CloudPilot AI · ' + $('#' + tab.dataset.tab + ' h1').textContent;
+  }
+  for (const tab of tabs) {
     tab.onclick = () => {
-      for (const button of $$('[data-tab]')) {
-        const current = button === tab;
-        $('#' + button.dataset.tab).hidden = !current;
-        if (current) button.setAttribute('aria-current', 'page');
-        else button.removeAttribute('aria-current');
-      }
+      if (tab.hasAttribute('aria-current')) return;
+      if (standalone) window.history.pushState(null, '', '#' + tab.dataset.tab);
+      selectTab(tab);
     };
   }
 
@@ -54,9 +63,12 @@ function setupConsole(root, sample) {
     accountTab.focus();
   };
   setupAccounts(root);
-  if (typeof localKey !== 'undefined') {
-    const followHash = () => {
-      if (location.hash === '#accounts') accountTab.click();
+  if (standalone) {
+    const followHash = event => {
+      const tab = tabs.find(button => '#' + button.dataset.tab === location.hash) || $('[data-tab="sessions"]');
+      const leavingPanel = $('[data-tab][aria-current]');
+      selectTab(tab);
+      if (event && tab !== leavingPanel) tab.focus();
     };
     followHash();
     window.addEventListener('hashchange', followHash);

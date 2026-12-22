@@ -35,6 +35,12 @@ def check(browser, url, width):
     with patch("connect.which", return_value="/example"):
         page.goto(url)
     expect(page.locator("#accounts")).to_be_visible()
+    page.locator('[data-tab="logs"]').press("Enter")
+    expect(page).to_have_url(url.split("#")[0] + "#logs")
+    page.locator("#search").focus()
+    page.go_back()
+    expect(page).to_have_url(url)
+    expect(page.locator('[data-tab="accounts"]')).to_be_focused()
     for index, provider in enumerate(("aws", "azure", "gcp")):
         account = page.locator(".account").nth(index)
         login, check_id, resources = account.locator("button").all()
