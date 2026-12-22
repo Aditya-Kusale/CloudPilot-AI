@@ -59,7 +59,7 @@ Choose a UTF-8 LOG, TXT or CSV file of up to 2 MB and 10,000 events. The log exp
 
 - Each page shows up to 50 matching events. **Next** and **Previous** move focus to the new page and bring its first event into view. **Load sample** returns focus to search.
 - Text logs use one event per line. The parser recognizes optional leading ISO timestamps, common severity names and `service=` or `source=` fields. Unrecognized levels appear under **Other**.
-- CSV files require a header with a `message` column. Optionally include `timestamp`, `level` and `source`. Quoted fields can contain commas and line breaks. Double any quote inside a quoted field.
+- CSV files require a header with a `message` column. Optionally include `timestamp`, `level` and `source`. These names take priority over aliases such as `event` and `service`, regardless of column order. If the selected header occurs twice, rename one copy before importing. Quoted fields can contain commas and line breaks. Double any quote inside a quoted field.
 - The latest file selection takes priority, even if an earlier file is still loading. If validation fails, the current log and filters stay in place.
 - The explorer shows up to five recurring errors and warnings, grouped by level, source and message after ignoring `request_id` and `trace_id` values. This is deterministic parsing without AI inference.
 

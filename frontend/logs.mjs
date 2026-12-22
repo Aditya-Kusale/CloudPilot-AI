@@ -50,8 +50,17 @@ export function parseEvents(text, csv = false) {
   if (csv) {
     const [header = [], ...rows] = csvRows(text);
     const names = header.map(s => s.trim().toLowerCase());
-    const index = (...keys) => names.findIndex(name => keys.includes(name));
-    const time = index('time', 'timestamp', 'date');
+    // Prefer the documented field even if an alias appears earlier in the file.
+    function index(...keys) {
+      for (const key of keys) {
+        const column = names.indexOf(key);
+        if (column < 0) continue;
+        if (names.lastIndexOf(key) !== column) throw Error('Duplicate CSV column: ' + key + '. Rename one column.');
+        return column;
+      }
+      return -1;
+    }
+    const time = index('timestamp', 'time', 'date');
     const level = index('level', 'severity');
     const source = index('source', 'service', 'logger');
     const message = index('message', 'msg', 'event');

@@ -57,3 +57,19 @@ test('CSV preserves explicitly empty messages and ignores blank lines', () => {
   const rows = parseEvents('message\r\n""\r\n\r\n"ok"\r\n""', true);
   assert.deepEqual(rows.map(row => row.message), ['', 'ok', '']);
 });
+
+test('documented CSV fields take precedence over aliases in any order', () => {
+  const columns = ['event', 'service', 'severity', 'date', 'message', 'source', 'level', 'timestamp'];
+  const values = ['101', 'api', 'DEBUG', 'yesterday', 'Payment failed', 'worker', 'ERROR', '12:00'];
+  for (const reverse of [false, true]) {
+    const order = row => (reverse ? [...row].reverse() : row).join(',');
+    assert.deepEqual(parseEvents(order(columns) + '\n' + order(values), true), [
+      {message: 'Payment failed', source: 'worker', severity: 'Error', time: '12:00'},
+    ]);
+  }
+});
+
+test('ambiguous log columns fail before any messages can be discarded', () => {
+  assert.throws(() => parseEvents(' Message ,MESSAGE\nfirst,second', true), /duplicate.*message/i);
+  assert.throws(() => parseEvents('msg,service,Service\ntest,one,two', true), /duplicate.*service/i);
+});

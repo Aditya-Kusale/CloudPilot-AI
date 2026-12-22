@@ -35,7 +35,7 @@ with sync_playwright() as driver:
         const slow = new File(['ERROR stale event'], 'slow.log');
         slow.arrayBuffer = () => new Promise(resolve => { finish = resolve; });
         const pending = choose(slow);
-        await choose(new File(['source,level,message\\napi,ERROR,busy\\nweb,INFO,ready'], 'latest.csv'));
+        await choose(new File(['event,source,level,message\\n101,api,ERROR,busy\\n102,web,INFO,ready'], 'latest.csv'));
         finish(new TextEncoder().encode('ERROR stale event').buffer);
         await pending;
     }""")
@@ -51,6 +51,13 @@ with sync_playwright() as driver:
     expect(page.locator("#filename")).to_have_text("latest.csv")
     expect(page.locator("#source-filter")).to_have_value("api")
     expect(page.locator("#matches")).to_have_text("1")
+    page.set_input_files("#file", {
+        "name": "duplicate.csv", "mimeType": "text/csv",
+        "buffer": b"Message,message\nfirst,second",
+    })
+    expect(page.locator("#file-error")).to_contain_text("Duplicate CSV column")
+    expect(page.locator("#source-filter")).to_have_value("api")
+    expect(page.locator("#events")).to_contain_text("busy")
     page.click("#sample")
     expect(page.locator("#search")).to_be_focused()
     expect(page.locator("#file-error")).to_be_hidden()
