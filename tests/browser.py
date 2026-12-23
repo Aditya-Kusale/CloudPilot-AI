@@ -60,6 +60,12 @@ def check_console(url):
         expect(loc("#count")).to_have_text("2 / 3")
         loc("#aws .tint").click()
         expect(loc("#notice")).to_contain_text("extended")
+        loc("#filter").select_option("gcp")
+        expect(loc("#history")).to_contain_text("No recent Google Cloud sessions")
+        expect(loc("#export")).to_be_disabled()
+        loc("#history button").press("Enter")
+        expect(loc("#filter")).to_be_focused()
+        expect(loc("#history tbody tr")).to_have_count(2)
         loc("#filter").select_option("aws")
         assert loc("tbody tr").count() >= 1
         with page.expect_download() as download:

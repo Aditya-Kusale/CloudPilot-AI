@@ -122,14 +122,32 @@ function setupConsole(root, sample) {
 
   function renderHistory() {
     const rows = filteredHistory();
-    const key = JSON.stringify(rows.map(historyValues));
+    const filter = $('#filter');
+    const provider = snapshot.history.length ? filter.value : '';
+    const key = JSON.stringify([provider, rows.map(historyValues)]);
     if (historyKey === key) return;
     historyKey = key;
     $('#export').disabled = !rows.length;
     const history = $('#history');
     if (!rows.length) {
       history.innerHTML = `<div class="empty"><span>${icon('history')}</span>
-        <strong>No sessions yet</strong>Start a session to see activity here.</div>`;
+        <strong role="status">No sessions yet</strong></div>`;
+      const empty = history.firstElementChild;
+      if (!provider) {
+        empty.append('Start a session to see activity here.');
+      } else {
+        const message = empty.querySelector('strong');
+        message.textContent = 'No recent ' + filter.selectedOptions[0].text + ' sessions';
+        const clear = document.createElement('button');
+        clear.className = 'outline';
+        clear.textContent = 'Show all providers';
+        clear.onclick = () => {
+          filter.value = '';
+          renderHistory();
+          filter.focus();
+        };
+        empty.append(clear);
+      }
       return;
     }
     const table = document.createElement('table');
