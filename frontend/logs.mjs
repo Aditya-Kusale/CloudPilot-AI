@@ -44,7 +44,7 @@ export function parseEvents(text, csv = false) {
       INFO: 'Info', WARN: 'Warning', WARNING: 'Warning', ERROR: 'Error', ERR: 'Error',
       CRITICAL: 'Error', FATAL: 'Error', DEBUG: 'Debug', TRACE: 'Trace',
     })[normal] || 'Other';
-    events.push({time, severity, source, message});
+    events.push({time, severity, source: source.trim(), message});
   }
 
   if (csv) {
@@ -108,14 +108,15 @@ function setupLogs(root, sample) {
 
   function render() {
     const filter = $('#severity').value;
-    const source = $('#source-filter').value;
+    const sourceFilter = $('#source-filter');
+    const source = sourceFilter.selectedIndex === 0 ? null : sourceFilter.value.trim();
     for (const button of $('#levels').children) {
       button.setAttribute('aria-pressed', button.value === filter);
     }
     const term = $('#search').value.toLowerCase().trim();
-    $('#clear-logs').disabled = !(filter || source || term);
+    $('#clear-logs').disabled = !(filter || source !== null || term);
     const matches = events.filter(event =>
-      (!source || event.source === source) &&
+      (source === null || event.source === source) &&
       (!filter || event.severity === filter) &&
       (!term || Object.values(event).some(s => s.toLowerCase().includes(term))));
     const pages = Math.max(1, Math.ceil(matches.length / size));
@@ -152,8 +153,13 @@ function setupLogs(root, sample) {
     const sources = new Set(events.map(e => e.source).filter(Boolean));
     const sourceFilter = $('#source-filter');
     sourceFilter.replaceChildren(new Option('All sources', ''));
-    for (const source of [...sources].sort()) sourceFilter.add(new Option(source, source));
-    sourceFilter.hidden = sources.size < 2 && !(sources.size && events.some(e => !e.source));
+    for (const source of [...sources].sort()) {
+      const label = ['Missing source', 'All sources'].includes(source) ? 'Source: ' + source : source;
+      sourceFilter.add(new Option(label, source));
+    }
+    // A single space cannot collide with a trimmed source or the empty reset value.
+    if (sources.size && events.some(e => !e.source)) sourceFilter.add(new Option('Missing source', ' '));
+    sourceFilter.hidden = sourceFilter.options.length < 3;
     $('#source-total').textContent = sources.size + (sources.size === 1 ? ' source' : ' sources');
     $('#event-total').textContent = events.length.toLocaleString();
     $('#levels').replaceChildren();

@@ -88,6 +88,24 @@ with sync_playwright() as driver:
     expect(page.locator("#file-error")).to_contain_text("Duplicate CSV column")
     expect(page.locator("#source-filter")).to_have_value("api")
     expect(page.locator("#events")).to_contain_text("busy")
+    page.set_input_files("#file", {
+        "name": "mixed.csv", "mimeType": "text/csv",
+        "buffer": b"source,level,message\n api ,INFO,online\napi,INFO,ready\n,ERROR,broken\n   ,WARN,slow",
+    })
+    expect(page.locator("#filename")).to_have_text("mixed.csv")
+    expect(page.locator("#source-total")).to_have_text("1 source", timeout=1500)
+    for width in (1440, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.select_option("#source-filter", label="Missing source")
+        expect(page.locator("#matches")).to_have_text("2")
+        page.select_option("#severity", "Error")
+        expect(page.locator("#matches")).to_have_text("1")
+        expect(page.locator("#events")).to_contain_text("broken")
+        page.locator("#clear-logs").press("Enter")
+        expect(page.locator("#matches")).to_have_text("4")
+        page.select_option("#source-filter", "api")
+        expect(page.locator("#matches")).to_have_text("2")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#sample")
     expect(page.locator("#search")).to_be_focused()
     expect(page.locator("#file-error")).to_be_hidden()

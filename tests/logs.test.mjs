@@ -73,3 +73,10 @@ test('ambiguous log columns fail before any messages can be discarded', () => {
   assert.throws(() => parseEvents(' Message ,MESSAGE\nfirst,second', true), /duplicate.*message/i);
   assert.throws(() => parseEvents('msg,service,Service\ntest,one,two', true), /duplicate.*service/i);
 });
+
+test('CSV source padding does not split recurring issues or alter messages', () => {
+  const events = parseEvents('source,level,message\n api ,ERROR, busy \napi,ERROR, busy \n   ,INFO,ok', true);
+  assert.deepEqual(events.map(event => event.source), ['api', 'api', '']);
+  assert.equal(events[0].message, ' busy ');
+  assert.equal(recurringIssues(events)[0].count, 2);
+});
