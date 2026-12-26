@@ -39,7 +39,7 @@ button {
   cursor: pointer;
   transition: color .15s, background .15s, border-color .15s, box-shadow .15s;
 }
-button:disabled, .account button[aria-disabled="true"] { opacity: .58; cursor: not-allowed; }
+button:disabled, button[aria-disabled="true"] { opacity: .58; cursor: not-allowed; }
 select, input, .outline { background: white; border-color: #d7dfea; color: #35455e; }
 select { cursor: pointer; padding: 0 9px; }
 .outline:enabled:hover, .icon:enabled:hover, select:hover { background: #f0f5ff; color: #114fcb; border-color: #bbd1fd; }

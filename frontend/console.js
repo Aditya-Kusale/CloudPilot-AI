@@ -84,7 +84,9 @@ function setupConsole(root, sample) {
   }
 
   function act(verb, args = {}) {
-    for (const btn of $$('#providers button, #end-all, #settings')) btn.disabled = true;
+    // Keep provider controls focusable while the local API responds.
+    for (const btn of $$('#providers button')) btn.setAttribute('aria-disabled', 'true');
+    for (const btn of $$('#end-all, #settings')) btn.disabled = true;
     trigger('action', {verb, ...args});
   }
 
@@ -197,6 +199,7 @@ function setupConsole(root, sample) {
     const mode = session ? 'active' : 'inactive';
     if (actions.dataset.mode !== mode) {
       actions.dataset.mode = mode;
+      const hadFocus = actions.contains(root.getRootNode().activeElement);
       actions.replaceChildren();
       const buttons = session
         ? [['activity', 'refresh', 'Extend'], ['end', 'stop', 'End']]
@@ -206,11 +209,14 @@ function setupConsole(root, sample) {
         btn.className = verb === 'start' ? 'primary' : verb === 'activity' ? 'tint' : 'outline end';
         btn.innerHTML = icon(glyph) + label;
         btn.setAttribute('aria-label', label + ' · ' + names[id]);
-        btn.onclick = () => act(verb, {provider: id});
+        btn.onclick = () => {
+          if (!btn.hasAttribute('aria-disabled')) act(verb, {provider: id});
+        };
         actions.append(btn);
       }
+      if (hadFocus) actions.firstElementChild.focus();
     }
-    for (const button of actions.children) button.disabled = false;
+    for (const button of actions.children) button.removeAttribute('aria-disabled');
     const badge = $('#' + id + ' .state');
     badge.className = 'badge state ' + mode;
     badge.textContent = session ? 'Active' : 'Inactive';
