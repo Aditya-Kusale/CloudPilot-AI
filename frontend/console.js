@@ -84,13 +84,13 @@ function setupConsole(root, sample) {
   }
 
   function act(verb, args = {}) {
-    // Keep provider controls focusable while the local API responds.
-    for (const btn of $$('#providers button')) btn.setAttribute('aria-disabled', 'true');
-    for (const btn of $$('#end-all, #settings')) btn.disabled = true;
+    // Keep session controls focusable while the local API responds.
+    for (const btn of $$('#providers button, #end-all, #settings')) btn.setAttribute('aria-disabled', 'true');
     trigger('action', {verb, ...args});
   }
 
   function openDialog(settings) {
+    if ($(settings ? '#settings' : '#end-all').hasAttribute('aria-disabled')) return;
     const dialog = $('dialog');
     $('#dialog-title').textContent = settings ? 'Session settings' : 'End all sessions?';
     $('#timeout-settings').hidden = !settings;
@@ -257,6 +257,8 @@ function setupConsole(root, sample) {
       snapshot = data.snapshot;
       checking = false;
       if (data.notice) notice(data.notice);
+      $('#settings').removeAttribute('aria-disabled');
+      $('#end-all').removeAttribute('aria-disabled');
       $('#settings').disabled = !snapshot;
       $('#retry').disabled = false;
       $('#online').hidden = !snapshot;
@@ -269,8 +271,12 @@ function setupConsole(root, sample) {
       $('#timeout').textContent = snapshot ? snapshot.idle_timeout_minutes + ' min' : '—';
       $('#warning').textContent = snapshot ? snapshot.warning_minutes + ' min' : '—';
       if (!snapshot) return;
-      $('#end-all').disabled = !snapshot.active_sessions;
       for (const item of snapshot.providers) renderProvider(item);
+      const endAll = $('#end-all');
+      if (!snapshot.active_sessions && root.getRootNode().activeElement === endAll) {
+        $('#providers button')?.focus();
+      }
+      endAll.disabled = !snapshot.active_sessions;
       const expired = snapshot.history.filter(row => row.end_reason === 'idle_timeout' &&
         previous?.providers.some(entry => entry.session?.id === row.id));
       if (expired.length) {

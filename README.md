@@ -48,7 +48,7 @@ Build the public version with `python build_demo.py` and serve it with `python -
 
 ## Try the dashboard
 
-1. In **Sessions**, start AWS and Azure. The countdowns are independent. **Extend** records activity for one provider. **End** leaves other sessions running. **End all sessions** asks for confirmation. Keyboard focus moves to **Extend** after starting a session and back to **Start session** after ending it.
+1. In **Sessions**, start AWS and Azure. The countdowns are independent. **Extend** records activity for one provider. **End** leaves other sessions running. **End all sessions** asks for confirmation and returns keyboard focus to the first **Start session** button when all sessions end. Keyboard focus moves to **Extend** after starting a session and back to **Start session** after ending it.
 2. Open the gear to select a 5, 10, 15 or 30 minute idle timeout. The API recalculates deadlines from the last activity, so a shorter setting can immediately end a session. A warning appears during the final two minutes by default.
 3. Filter the latest 25 sessions by provider and download the visible history as CSV. If the filter finds no sessions, choose **Show all providers** to see the full list again. Start, last activity and end times are in UTC.
 4. Open **Log explorer** to inspect the bundled orders-service sample. Select **Error** under **Severity breakdown** and search for `req-demo-001` to trace two failures. Clear the filter to see the successful retry. Select the same level again to deselect it. The source filter ignores surrounding spaces. When a file includes both named and unlabeled events, choose **Missing source** to isolate the unlabeled events.
