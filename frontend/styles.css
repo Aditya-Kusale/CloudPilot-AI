@@ -196,13 +196,14 @@ dialog select { width: 100%; }
   .event { grid-template-columns: 180px 80px 1fr; gap: 8px; }
   .message { grid-column: 1/-1; }
   table, tbody, tr { display: block; }
-  thead { display: none; }
+  /* Keep the history columns available to screen readers in the card layout. */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   tr { display: grid; grid-template-columns: 1fr auto; gap: 7px; padding: 16px; }
   tr + tr { border-top: 1px solid var(--line); }
   td { display: flex; align-items: center; padding: 0; border: 0; }
   td:nth-child(2) { justify-content: end; }
   td:nth-child(n+3) { grid-column: 1/-1; justify-content: space-between; font-size: 13px; }
-  td:nth-child(n+3)::before { content: attr(data-label); color: var(--copy); }
+  td:nth-child(n+3)::before { content: attr(data-label); content: attr(data-label) / ""; color: var(--copy); }
 }
 @media (max-width: 720px) {
   .wrap { width: calc(100% - 36px); }

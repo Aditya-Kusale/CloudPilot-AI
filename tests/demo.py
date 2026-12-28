@@ -45,6 +45,14 @@ with sync_playwright() as driver:
     expect(page.locator("#filter")).to_be_focused()
     expect(page.locator("#filter")).to_have_value("")
     expect(page.locator("#history tbody tr")).to_have_count(1)
+    history = page.get_by_role("table", name="Session history")
+    expect(history.get_by_role("columnheader")).to_have_text([
+        "Provider", "Status", "Started (UTC)", "Last activity (UTC)", "Ended (UTC)", "Reason"
+    ])
+    cells = history.get_by_role("cell")
+    expect(cells).to_have_count(6)
+    assert "Started (UTC)" in cells.nth(2).evaluate("cell => getComputedStyle(cell, '::before').content")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator("#export")).to_be_enabled()
     page.set_viewport_size({"width": 1280, "height": 720})
     page.locator("#azure button").click()
