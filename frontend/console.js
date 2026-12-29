@@ -67,6 +67,7 @@ function setupConsole(root, sample) {
     const followHash = event => {
       const tab = tabs.find(button => '#' + button.dataset.tab === location.hash) || $('[data-tab="sessions"]');
       const leavingPanel = $('[data-tab][aria-current]');
+      if (event && tab !== leavingPanel) $('dialog[open]')?.close('cancel');
       selectTab(tab);
       if (event && tab !== leavingPanel) tab.focus();
     };
