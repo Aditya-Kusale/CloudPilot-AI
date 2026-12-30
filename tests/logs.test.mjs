@@ -80,3 +80,16 @@ test('CSV source padding does not split recurring issues or alter messages', () 
   assert.equal(events[0].message, ' busy ');
   assert.equal(recurringIssues(events)[0].count, 2);
 });
+
+test('text filters distinguish quoted sources without rewriting the evidence', () => {
+  const rows = parseEvents([
+    'ERROR service="orders east" retry',
+    "WARN source='orders west' slow",
+    'INFO source="" online',
+    String.raw`INFO source="team \"A\"" ready`,
+    'WARN source="unfinished',
+    'INFO service=api ready',
+  ].join('\n'));
+  assert.deepEqual(rows.map(row => row.source), ['orders east', 'orders west', '', 'team "A"', '', 'api']);
+  assert.equal(rows[0].message, 'service="orders east" retry');
+});

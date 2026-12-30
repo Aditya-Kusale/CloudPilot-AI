@@ -77,8 +77,10 @@ export function parseEvents(text, csv = false) {
       if (time) line = line.slice(time[0].length);
       const level = line.match(/^\[?(INFO|WARN(?:ING)?|ERR(?:OR)?|CRITICAL|DEBUG|TRACE|FATAL)\b\]?[\s:-]*/i);
       if (level) line = line.slice(level[0].length);
-      const source = line.match(/\b(?:service|source)=([^\s]+)/);
-      add(time?.[1] || '', level?.[1] || '', source?.[1] || '', line || raw[0]);
+      // Keep the original message intact while decoding quoted source labels.
+      const field = line.match(/\b(?:service|source)=(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^\s"'][^\s]*))/);
+      const source = field?.[3] ?? (field?.[1] ?? field?.[2] ?? '').replace(/\\(["'\\])/g, '$1');
+      add(time?.[1] || '', level?.[1] || '', source, line || raw[0]);
     }
   }
   if (!events.length) throw Error('This file has no events.');

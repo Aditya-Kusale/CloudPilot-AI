@@ -132,6 +132,17 @@ with sync_playwright() as driver:
     expect(page.locator("#file-error")).to_be_hidden()
     expect(page.locator("#matches")).to_have_text("6")
     page.set_input_files("#file", {
+        "name": "regions.log", "mimeType": "text/plain",
+        "buffer": b'ERROR service="orders east" retry\nWARN service="orders west" slow\nINFO source="" online',
+    })
+    expect(page.locator("#source-total")).to_have_text("2 sources")
+    for width in (1440, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        for label, message in [("orders east", "retry"), ("orders west", "slow"), ("Missing source", "online")]:
+            page.select_option("#source-filter", label=label)
+            expect(page.locator("#matches")).to_have_text("1")
+            expect(page.locator("#events")).to_contain_text(message)
+    page.set_input_files("#file", {
         "name": "pages.log", "mimeType": "text/plain",
         "buffer": b"".join(f"INFO event {n}\n".encode() for n in range(1, 102)),
     })
