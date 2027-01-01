@@ -41,6 +41,25 @@ def serve(module, args, check_path, **settings):
                 proc.kill()
 
 
+def check_retry(page):
+    loc = page.locator
+    loc('[data-tab="sessions"]').click()
+    console = loc("#console")
+    console.evaluate("""root => {
+        root.retries = 0;
+        root.dashboard.update({snapshot: null}, () => root.retries++);
+    }""")
+    loc("#retry").press("Enter")
+    expect(loc("#retry")).to_be_focused(timeout=1500)
+    page.keyboard.press("Enter")
+    assert console.evaluate("root => root.retries") == 1
+    console.evaluate("""root => root.dashboard.update({snapshot: {
+        active_sessions: 0, history: [], idle_timeout_minutes: 15, warning_minutes: 2,
+        providers: ['aws', 'azure', 'gcp'].map(provider => ({provider, session: null}))
+    }}, () => {})""")
+    expect(loc("#aws .primary")).to_be_focused(timeout=1500)
+
+
 def check_console(url):
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
@@ -173,6 +192,7 @@ def check_console(url):
                     "(el)=>el.scrollWidth-el.clientWidth"
                 )
                 assert overflow <= 1, (view, w, overflow)
+        check_retry(page)
         print("Errors:", errors, flush=True)
         assert not errors
         b.close()
