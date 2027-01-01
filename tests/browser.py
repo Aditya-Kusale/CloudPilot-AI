@@ -44,20 +44,30 @@ def serve(module, args, check_path, **settings):
 def check_retry(page):
     loc = page.locator
     loc('[data-tab="sessions"]').click()
+    loc("#filter").focus()
     console = loc("#console")
     console.evaluate("""root => {
         root.retries = 0;
         root.dashboard.update({snapshot: null}, () => root.retries++);
     }""")
-    loc("#retry").press("Enter")
+    expect(loc("#retry")).to_be_focused(timeout=1500)
+    page.keyboard.press("Enter")
     expect(loc("#retry")).to_be_focused(timeout=1500)
     page.keyboard.press("Enter")
     assert console.evaluate("root => root.retries") == 1
     console.evaluate("""root => root.dashboard.update({snapshot: {
         active_sessions: 0, history: [], idle_timeout_minutes: 15, warning_minutes: 2,
+        allowed_timeouts: [15, 30],
         providers: ['aws', 'azure', 'gcp'].map(provider => ({provider, session: null}))
     }}, () => {})""")
     expect(loc("#aws .primary")).to_be_focused(timeout=1500)
+
+    loc("#settings").click()
+    expect(loc("dialog")).to_be_visible()
+    console.evaluate("root => root.dashboard.update({snapshot: null}, () => {})")
+    expect(loc("dialog")).to_be_hidden()
+    expect(loc("#retry")).to_be_focused(timeout=1500)
+    assert loc("dialog").evaluate("dialog => dialog.returnValue") == "cancel"
 
 
 def check_console(url):

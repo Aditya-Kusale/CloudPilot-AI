@@ -53,7 +53,7 @@ Build the public version with `python build_demo.py` and serve it with `python -
 3. Filter the latest 25 sessions by provider and download the visible history as CSV. If the filter finds no sessions, choose **Show all providers** to see the full list again. Start, last activity and end times are in UTC. On small screens, history appears as cards with table headers available to screen readers.
 4. Open **Log explorer** to inspect the bundled orders-service sample. Select **Error** under **Severity breakdown** and search for `req-demo-001` to trace two failures. Clear the filter to see the successful retry. Select the same level again to deselect it. The source filter ignores surrounding spaces. When a file includes both named and unlabeled events, choose **Missing source** to isolate the unlabeled events.
 
-If the session API goes offline, **Retry** keeps keyboard focus while the request is pending. When the API recovers, focus moves to the first provider action if you are still on **Retry**.
+If the session API goes offline, CloudPilot cancels any open session dialog and moves focus from unavailable controls to **Retry**. **Retry** keeps focus while the request is pending. When the API recovers, focus moves to the first provider action if you are still on **Retry**.
 
 ### Local files
 

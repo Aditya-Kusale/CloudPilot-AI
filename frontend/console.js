@@ -261,8 +261,10 @@ function setupConsole(root, sample) {
       if (data.notice) notice(data.notice);
       $('#settings').removeAttribute('aria-disabled');
       $('#end-all').removeAttribute('aria-disabled');
+      const focused = root.getRootNode().activeElement;
+      const dialog = $('dialog[open]');
+      if (!snapshot) dialog?.close('cancel');
       $('#settings').disabled = !snapshot;
-      const retryFocused = root.getRootNode().activeElement === $('#retry');
       $('#retry').removeAttribute('aria-disabled');
       $('#online').hidden = !snapshot;
       $('#offline').hidden = !!snapshot;
@@ -273,10 +275,15 @@ function setupConsole(root, sample) {
       $('#count').textContent = snapshot ? snapshot.active_sessions + ' / 3' : '—';
       $('#timeout').textContent = snapshot ? snapshot.idle_timeout_minutes + ' min' : '—';
       $('#warning').textContent = snapshot ? snapshot.warning_minutes + ' min' : '—';
-      if (!snapshot) return;
+      if (!snapshot) {
+        if (dialog || focused === $('#settings') || $('#online').contains(focused)) {
+          $('#retry').focus();
+        }
+        return;
+      }
       for (const item of snapshot.providers) renderProvider(item);
       const endAll = $('#end-all');
-      if (retryFocused || (!snapshot.active_sessions && root.getRootNode().activeElement === endAll)) {
+      if (focused === $('#retry') || (!snapshot.active_sessions && focused === endAll)) {
         $('#providers button')?.focus();
       }
       endAll.disabled = !snapshot.active_sessions;
